@@ -42,9 +42,9 @@ A mobile app is installed from Google Play or the App Store. It sits on the home
 | Works offline | No | With extra work | Yes, if built for it |
 | Camera and location | Basic | Basic | Full access |
 | App store review | No | No | Yes, for every release |
-| Starting price* | GH₵4,300 | GH₵16,000 | GH₵22,000 |
+| Starting price* | {{price from:website}} | {{price from:webapp}} | {{price from:mobile}} |
 
-\*Nesisoft's starting prices as of November 2026, for a small build with a ready-made design. See [how much it costs to build an app in Ghana](/blog/how-much-does-it-cost-to-build-an-app-in-ghana) for typical ranges.
+\*Nesisoft's current starting prices, for a small build with a ready-made design. See [how much it costs to build an app in Ghana](/blog/how-much-does-it-cost-to-build-an-app-in-ghana) for typical ranges.
 
 A note on the middle ground: a web app can be built as a **progressive web app (PWA)**, which people can add to their home screen and which can work partly offline. It's a good way to get some of an app's convenience without the app stores. We wrote about [why PWAs suit African markets](/blog/progressive-web-apps-for-african-markets).
 

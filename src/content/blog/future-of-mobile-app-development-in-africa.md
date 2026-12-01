@@ -73,7 +73,7 @@ A few things are worth planning for as you build:
 
 ## What a mobile app costs
 
-At the time of writing, a mobile app for Android and iOS starts from about GH₵22,000 with us, and a typical medium-sized app is GH₵34,000–52,000 over 8–13 weeks, before features such as payments, maps or offline use. Our [cost guide](/blog/how-much-does-it-cost-to-build-an-app-in-ghana) explains what drives the price, and the [calculator](/app-cost-calculator) gives you a range for your own app in about two minutes.
+A mobile app for Android and iOS starts from about {{price from:mobile}} with us, and a typical medium-sized app is {{price typical:mobile}} over {{weeks typical:mobile}}, before features such as payments, maps or offline use. Our [cost guide](/blog/how-much-does-it-cost-to-build-an-app-in-ghana) explains what drives the price, and the [calculator](/app-cost-calculator) gives you a range for your own app in about two minutes.
 
 Not sure you need an app at all? [Website, web app or mobile app](/blog/website-web-app-or-mobile-app) helps you decide.
 

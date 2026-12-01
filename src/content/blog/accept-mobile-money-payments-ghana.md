@@ -71,7 +71,7 @@ Gateways usually charge no setup fee. Instead they take a percentage of each pay
 
 Decide early who pays the fee. Most businesses build it into their prices. Some providers let you pass it on to the customer, but check their terms first, and be upfront about it at checkout.
 
-Building the integration into your website or app is a one-off cost. In our [app cost calculator](/app-cost-calculator), mobile money and card payments add around GH₵6,000 to a medium-sized build at the time of writing.
+Building the integration into your website or app is a one-off cost. In our [app cost calculator](/app-cost-calculator), mobile money and card payments add around {{price feature:payments}} to a medium-sized build.
 
 ## Six mistakes to avoid
 
