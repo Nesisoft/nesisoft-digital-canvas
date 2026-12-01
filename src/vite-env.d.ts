@@ -18,3 +18,12 @@ declare module "virtual:blog-index" {
   const posts: import("@/lib/api").BlogIndexEntry[];
   export default posts;
 }
+
+/**
+ * The saved price list as the live site served it when this build ran, or
+ * null (scripts/estimator-snapshot-plugin.ts).
+ */
+declare module "virtual:estimator-snapshot" {
+  const snapshot: import("@shared/estimator.js").EstimatorConfig | null;
+  export default snapshot;
+}

@@ -5,6 +5,7 @@ import { componentTagger } from "lovable-tagger";
 import { seoPlugin } from "./scripts/seo-plugin";
 import { prerenderPlugin } from "./scripts/prerender-plugin";
 import { blogIndexPlugin } from "./scripts/blog-index-plugin";
+import { estimatorSnapshotPlugin } from "./scripts/estimator-snapshot-plugin";
 import { siteConfig } from "./src/config/site";
 
 // https://vitejs.dev/config/
@@ -37,6 +38,7 @@ export default defineConfig(({ mode }) => {
       react(),
       mode === 'development' && componentTagger(),
       blogIndexPlugin(),
+      estimatorSnapshotPlugin(siteConfig.url),
       seoPlugin(siteConfig.url),
       prerenderPlugin(),
     ].filter(Boolean),

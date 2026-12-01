@@ -174,7 +174,9 @@ scripts/
   copies in new files and changes to existing ones (see
   [Deployment](#deployment-vercel)). Once a post is edited, unpublished or
   deleted in `/admin`, it belongs to `/admin`: later changes to its file
-  aren't copied over it, and a deleted post isn't brought back.
+  aren't copied over it, and a deleted post isn't brought back. Prices in a
+  post can come from `/admin` → **Pricing** instead of being typed in: see
+  [Cost calculator](#cost-calculator).
 
 ### AI Blog Studio (`/studio`)
 
@@ -297,9 +299,22 @@ build approach and pace multipliers. Project types and features can be added
 and removed; the sizes, designs, approaches and paces are a fixed set whose
 names, wording and multipliers can change. Saving takes effect at once. Until prices are saved
 the starting prices in `shared/estimator.js` apply; they're a starting
-point, so set your own. The prerendered page (what search engines and link
-previews read first) is built with those starting prices, and switches to the
-saved ones as it loads.
+point, so set your own. The prerendered pages (what search engines read
+first) are built with the saved prices as the live site served them during
+the build (`scripts/estimator-snapshot-plugin.ts`), and switch to any saved
+since as they load. If the build can't reach the live site, it uses the
+starting prices instead and says so in the build log.
+
+**Blog posts quote the same prices.** Write a placeholder in a post's
+Markdown and it's filled from the saved prices when the post is shown:
+`{{price from:website}}`, `{{price typical:mobile}}`, `{{weeks typical:mobile}}`,
+`{{price feature:payments}}`, `{{cost design:premium}}` ("25% more"),
+`{{time pace:fast}}` ("25% less time"), or `{{estimate type=webapp&features=accounts,payments}}`
+with a calculator link's answers (a range, the weeks and a link to that
+estimate). `shared/price-tokens.js` lists them all. They work in a post's
+text, not its title or excerpt. If the saved prices no longer have something
+a placeholder names (a removed feature, say), the starting prices fill it;
+a placeholder that matches neither fails the build.
 
 **"Get a detailed quote"** sends the visitor's details with their answers to
 `POST /api/inquiries`. The server works the estimate out again from the saved

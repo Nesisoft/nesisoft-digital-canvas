@@ -79,7 +79,10 @@ export function PostForm({ post, saving, onSave, onDelete }: PostFormProps) {
       <Field label="Cover image" hint="Paste a URL or upload (stored in Supabase Storage)">
         <ImageField value={form.image} onChange={(url) => set("image", url)} />
       </Field>
-      <Field label="Content (Markdown)">
+      <Field
+        label="Content (Markdown)"
+        hint="Prices can come from Pricing, so they always match the cost calculator: {{price feature:payments}}, {{price from:website}}, {{price typical:mobile}}, {{weeks typical:mobile}}, {{cost design:premium}}, {{time pace:fast}}, or {{estimate type=webapp&features=accounts}} for a whole estimate with its link."
+      >
         <Textarea
           value={form.content}
           onChange={(e) => set("content", e.target.value)}
