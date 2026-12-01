@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { build, type Plugin, type ResolvedConfig } from "vite";
+import { unfilledPrices } from "../shared/price-tokens.js";
 import { getSiteRoutes } from "./site-routes";
 
 /**
@@ -109,7 +110,17 @@ export function prerenderPlugin(): Plugin {
 
         const routes = getSiteRoutes(config.root).map((route) => route.path);
         for (const route of routes) {
-          const page = toPage(template, route, await render(route));
+          const rendered = await render(route);
+          // A price placeholder neither price list could fill (a typo, or
+          // one in a title or excerpt) would be published as written.
+          const unfilled = unfilledPrices(rendered.html + rendered.head);
+          if (unfilled.length) {
+            throw new Error(
+              `[prerender] ${route} has price placeholders that don't match the price list: ` +
+                `${[...new Set(unfilled)].join(", ")} (see shared/price-tokens.js)`
+            );
+          }
+          const page = toPage(template, route, rendered);
           outputFilesFor(route).forEach((file) => write(file, page));
         }
         write("404.html", toPage(template, NOT_FOUND_URL, await render(NOT_FOUND_URL)));

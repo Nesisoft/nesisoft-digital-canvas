@@ -11,6 +11,8 @@ import { EmptyState, PageHeader, PageShell } from "@/components/ui/page-shell";
 import { Section } from "@/components/ui/section";
 import { formatPostDate, getPostBySlug } from "@/lib/blog";
 import { fetchPost, resolveImage } from "@/lib/api";
+import { useEstimator } from "@/hooks/useEstimator";
+import { fillPrices } from "@shared/price-tokens.js";
 
 /**
  * Links to the site's own pages open in the app, without a full page load,
@@ -44,6 +46,9 @@ const BlogDetails = () => {
     retry: false,
     placeholderData: bundledPost,
   });
+  // Prices written as placeholders ({{price feature:payments}}…) come from
+  // the cost calculator's price list (shared/price-tokens.js).
+  const prices = useEstimator();
 
   if (isLoading) {
     return (
@@ -158,7 +163,7 @@ const BlogDetails = () => {
         <Section className="pt-0" containerClassName="max-w-3xl">
           <article className="prose prose-lg prose-invert max-w-none prose-headings:scroll-mt-24 prose-headings:text-white prose-p:leading-8 prose-p:text-slate-300 prose-a:text-violet-300 prose-strong:text-white prose-li:text-slate-300 prose-li:marker:text-violet-300">
             <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-              {blogPost.content}
+              {fillPrices(blogPost.content, prices)}
             </ReactMarkdown>
           </article>
         </Section>
