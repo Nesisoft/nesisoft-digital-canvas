@@ -79,6 +79,6 @@ Many businesses start with a PWA and add mobile apps once they know people use t
 
 ## What it costs
 
-A PWA is built as a web app, which starts from about GH₵16,000 with us at the time of writing. A typical medium-sized web app is GH₵26,000–39,000, before features such as payments or reports. Our [cost guide](/blog/how-much-does-it-cost-to-build-an-app-in-ghana) explains the details, and the [calculator](/app-cost-calculator) gives you a range for your own project.
+A PWA is built as a web app, which starts from about {{price from:webapp}} with us. A typical medium-sized web app is {{price typical:webapp}}, before features such as payments or reports. Our [cost guide](/blog/how-much-does-it-cost-to-build-an-app-in-ghana) explains the details, and the [calculator](/app-cost-calculator) gives you a range for your own project.
 
 Thinking about a PWA? Take a look at our [web development](/services/web-development) service or [tell us what you're building](/contact).

@@ -309,9 +309,11 @@ starting prices instead and says so in the build log.
 Markdown and it's filled from the saved prices when the post is shown:
 `{{price from:website}}`, `{{price typical:mobile}}`, `{{weeks typical:mobile}}`,
 `{{price feature:payments}}`, `{{cost design:premium}}` ("25% more"),
-`{{time pace:fast}}` ("25% less time"), or `{{estimate type=webapp&features=accounts,payments}}`
+`{{time pace:fast}}` ("25% less time"), `{{estimate type=webapp&features=accounts,payments}}`
 with a calculator link's answers (a range, the weeks and a link to that
-estimate). `shared/price-tokens.js` lists them all. They work in a post's
+estimate), or just that estimate's range or weeks with
+`{{price estimate:type=mobile&approach=ai-assisted}}` and
+`{{weeks estimate:…}}`. `shared/price-tokens.js` lists them all. They work in a post's
 text, not its title or excerpt. If the saved prices no longer have something
 a placeholder names (a removed feature, say), the starting prices fill it;
 a placeholder that matches neither fails the build.

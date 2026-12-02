@@ -35,16 +35,16 @@ That's why AI doesn't make every project ten times cheaper. It shrinks the codin
 
 ## Three ways to build
 
-We offer three delivery models. Here's how they compare on a typical medium-sized mobile app for Android and iOS, using our pricing at the time of writing:
+We offer three delivery models. Here's how they compare on a typical medium-sized mobile app for Android and iOS, using our current pricing:
 
 | | Traditional team | AI-assisted team | AI-native team |
 | --- | --- | --- | --- |
 | How it works | People write the code, in sprints | Same sprints; AI drafts code, tests and docs | A small team builds with AI from an agreed specification |
 | Changes along the way | Welcome, any time | Welcome, any time | Quoted separately after sign-off |
-| Price | GH₵34,000–52,000 | GH₵24,000–36,000 | GH₵17,000–26,000 |
-| Timeline | 8–13 weeks | 5–10 weeks | 4–7 weeks |
+| Price | {{price estimate:type=mobile&approach=traditional}} | {{price estimate:type=mobile&approach=ai-assisted}} | {{price estimate:type=mobile&approach=ai-native}} |
+| Timeline | {{weeks estimate:type=mobile&approach=traditional}} | {{weeks estimate:type=mobile&approach=ai-assisted}} | {{weeks estimate:type=mobile&approach=ai-native}} |
 
-Put simply, an AI-assisted team currently costs about 30% less than a traditional one, and an AI-native team about half. You can switch between the three in our [app cost calculator](/app-cost-calculator) and see the difference for your own project.
+Put simply, an AI-assisted team currently costs about {{cost approach:ai-assisted}} than a traditional one, and an AI-native team about {{cost approach:ai-native}}. You can switch between the three in our [app cost calculator](/app-cost-calculator) and see the difference for your own project.
 
 ### Traditional team
 

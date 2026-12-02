@@ -8,14 +8,18 @@
  *   {{price typical:website}}     GH₵6,800–10,000   a medium build, custom design, no extra features
  *   {{weeks typical:website}}     2–4 weeks         (also weeks from:<type>)
  *   {{price feature:payments}}    GH₵3,000          what a feature adds
+ *   {{price estimate:type=mobile&approach=ai-assisted}}   GH₵24,000–36,000   any estimate's range
+ *   {{weeks estimate:type=mobile&approach=ai-assisted}}   5–10 weeks         and its weeks
  *   {{cost size:large}}           60% more          a size, design, approach or pace's price,
  *   {{time pace:fast}}            25% less time     or its timeline, against the default option
  *   {{estimate type=webapp&size=medium&features=accounts,payments&design=custom&approach=traditional&pace=standard}}
  *        **GH₵30,000–46,000** over 8–13 weeks ([see this estimate](/app-cost-calculator?…))
  *
- * `estimate` takes the answers as the calculator's own link has them, so the
- * query from "Copy a link" can be pasted in (with or without the address in
- * front of it); answers left out use the calculator's defaults.
+ * `estimate` (on its own, or after `price` or `weeks`) takes the answers as
+ * the calculator's own link has them, so the query from "Copy a link" can be
+ * pasted in (with or without the address in front of it); answers left out
+ * use the calculator's defaults: a medium build, custom design, traditional
+ * team, standard pace and no extra features.
  *
  * A placeholder is filled from the saved price list. If that list no longer
  * has something it names (a feature that was removed, say), the starting
@@ -58,7 +62,8 @@ function change(option, base, key, suffix) {
   return `${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}${suffix}`;
 }
 
-function estimateText(answers, config) {
+/** The estimate for a calculator link's answers, and that link; null if this price list can't price them. */
+function estimateFor(answers, config) {
   const params = new URLSearchParams(answers.includes("?") ? answers.slice(answers.indexOf("?") + 1) : answers);
   const type = byId(config.types, params.get("type"));
   if (!type) return null;
@@ -82,7 +87,6 @@ function estimateText(answers, config) {
     pace: params.get("pace") ?? undefined,
     features,
   });
-  const estimate = computeEstimate(config, selection);
   const link = estimatePath({
     type: type.id,
     size: selection.size.id,
@@ -91,12 +95,17 @@ function estimateText(answers, config) {
     pace: selection.pace.id,
     features: selection.features.map((feature) => feature.id),
   });
-  return `**${formatRange(estimate)}** over ${formatWeeks(estimate)} ([see this estimate](${link}))`;
+  return { estimate: computeEstimate(config, selection), link };
 }
 
 /** A placeholder's text from one price list, or null if that list can't fill it. */
 function fill(kind, what, config) {
-  if (kind === "estimate") return estimateText(what, config);
+  if (kind === "estimate") {
+    const found = estimateFor(what, config);
+    if (!found) return null;
+    const { estimate, link } = found;
+    return `**${formatRange(estimate)}** over ${formatWeeks(estimate)} ([see this estimate](${link}))`;
+  }
 
   const colon = what.indexOf(":");
   if (colon < 1) return null;
@@ -106,6 +115,11 @@ function fill(kind, what, config) {
   if (kind === "price" && scope === "feature") {
     const feature = byId(config.features, id);
     return feature ? cedis(feature.price) : null;
+  }
+  if ((kind === "price" || kind === "weeks") && scope === "estimate") {
+    const found = estimateFor(id, config);
+    if (!found) return null;
+    return kind === "weeks" ? formatWeeks(found.estimate) : formatRange(found.estimate);
   }
   if ((kind === "price" || kind === "weeks") && (scope === "from" || scope === "typical")) {
     const type = byId(config.types, id);

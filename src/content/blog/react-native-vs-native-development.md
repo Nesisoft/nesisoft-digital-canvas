@@ -87,4 +87,4 @@ Native development is still worth the extra cost when:
 
 ## Get a price for your app
 
-A cross-platform mobile app starts from about GH₵22,000 with us at the time of writing, and a typical medium-sized app is GH₵34,000–52,000. See [how much it costs to build an app in Ghana](/blog/how-much-does-it-cost-to-build-an-app-in-ghana), try the [calculator](/app-cost-calculator), or learn about our [mobile app development](/services/mobile-development) service.
+A cross-platform mobile app starts from about {{price from:mobile}} with us, and a typical medium-sized app is {{price typical:mobile}}. See [how much it costs to build an app in Ghana](/blog/how-much-does-it-cost-to-build-an-app-in-ghana), try the [calculator](/app-cost-calculator), or learn about our [mobile app development](/services/mobile-development) service.

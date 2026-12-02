@@ -83,6 +83,6 @@ Most of your visitors will be on phones, often on mobile data. A good mobile sto
 
 ## What an online store costs
 
-At the time of writing, an online store with us starts from about GH₵11,000. A typical medium-sized store is GH₵17,000–26,000 over 5–8 weeks, or about GH₵25,000–38,000 with SMS and email notifications and sales reports. [See that estimate](/app-cost-calculator?type=ecommerce&size=medium&features=notifications,reports&design=custom&approach=traditional&pace=standard) and adjust it for your business, or read [how much it costs to build an app or website in Ghana](/blog/how-much-does-it-cost-to-build-an-app-in-ghana).
+An online store with us starts from about {{price from:ecommerce}}. A typical medium-sized store is {{price typical:ecommerce}} over {{weeks typical:ecommerce}}, or about {{price estimate:type=ecommerce&size=medium&features=notifications,reports&design=custom&approach=traditional&pace=standard}} with SMS and email notifications and sales reports. [See that estimate](/app-cost-calculator?type=ecommerce&size=medium&features=notifications,reports&design=custom&approach=traditional&pace=standard) and adjust it for your business, or read [how much it costs to build an app or website in Ghana](/blog/how-much-does-it-cost-to-build-an-app-in-ghana).
 
 We've built a [multi-store online shop](/projects/retail-ecommerce) with local payment options, visible delivery status and a dashboard for stock and orders. If you're ready to move beyond selling in chats, [tell us about your business](/contact).
