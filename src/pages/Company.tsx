@@ -10,6 +10,8 @@ import { AboutPhotos, Paragraphs, StatsGrid } from "@/components/AboutBits";
 import { TeamSection } from "@/components/Team";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { siteConfig } from "@/config/site";
+import { balancedColumns, fitGrid } from "@/lib/fitGrid";
+import { cn } from "@/lib/utils";
 
 /**
  * The Company page: who Nesisoft is, in numbers, why and how it works, the
@@ -18,6 +20,19 @@ import { siteConfig } from "@/config/site";
  */
 const Company = () => {
   const { about } = useSiteContent();
+  // Vision and mission side by side; one saved without its text in /admin is
+  // left out rather than shown as an empty box, and the other takes the row.
+  const statements = [
+    { label: "Vision", title: about.visionTitle, body: about.visionBody },
+    { label: "Mission", title: about.missionTitle, body: about.missionBody },
+  ].filter((block) => block.body?.trim());
+  // Numbered tiles in even rows (up to four across); a short last row widens
+  // to fill it rather than leaving an empty tinted box.
+  const benefitGrid = fitGrid(
+    about.benefits.length,
+    { sm: 2, lg: balancedColumns(about.benefits.length, 4) },
+    "fill"
+  );
 
   const aboutPageJsonLd = {
     "@context": "https://schema.org",
@@ -49,32 +64,31 @@ const Company = () => {
         </Section>
 
         {/* Vision and mission */}
-        <Section id="vision">
-          <div className="grid gap-6 lg:grid-cols-2">
-            {[
-              { label: "Vision", title: about.visionTitle, body: about.visionBody },
-              { label: "Mission", title: about.missionTitle, body: about.missionBody },
-            ].map((block) => (
-              <div key={block.label} className="border border-white/10 bg-white/[0.03] p-8 md:p-10">
-                <span className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-gold-300">
-                  {block.label}
-                </span>
-                <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white md:text-3xl">
-                  {block.title}
-                </h2>
-                <Paragraphs text={block.body} className="mt-5 leading-relaxed text-slate-300" />
-              </div>
-            ))}
-          </div>
-        </Section>
+        {statements.length > 0 && (
+          <Section id="vision">
+            <div className={cn("grid gap-6", statements.length > 1 && "lg:grid-cols-2")}>
+              {statements.map((block) => (
+                <div key={block.label} className="border border-white/10 bg-white/[0.03] p-8 md:p-10">
+                  <span className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-gold-300">
+                    {block.label}
+                  </span>
+                  <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white md:text-3xl">
+                    {block.title}
+                  </h2>
+                  <Paragraphs text={block.body} className="mt-5 leading-relaxed text-slate-300" />
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
 
         {/* Why work with us */}
         {about.benefits.length > 0 && (
           <Section id="why-us">
             <SectionHeading align="left" eyebrow="Why Nesisoft" title={about.whyTitle} />
-            <div className="mt-12 grid gap-px overflow-hidden border border-white/10 bg-white/5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={cn("mt-12 grid gap-px overflow-hidden border border-white/10 bg-white/5", benefitGrid.columns)}>
               {about.benefits.map((benefit, i) => (
-                <div key={benefit} className="bg-slate-950/40 p-6 md:p-8">
+                <div key={benefit} className={cn("bg-slate-950/40 p-6 md:p-8", benefitGrid.item(i))}>
                   <span className="font-mono text-sm text-gold-300">
                     {String(i + 1).padStart(2, "0")}
                   </span>

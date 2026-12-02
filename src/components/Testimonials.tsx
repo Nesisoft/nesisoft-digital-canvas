@@ -1,9 +1,10 @@
 import { ArrowUpRight, Quote } from "lucide-react";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { cn, initials } from "@/lib/utils";
+import { fitGrid } from "@/lib/fitGrid";
 import { testimonials, type Testimonial } from "@/data/testimonials";
 
-function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
+function TestimonialCard({ testimonial, className }: { testimonial: Testimonial; className?: string }) {
   const { quote, name, role, company, image, link } = testimonial;
   const byline = [role, company].filter(Boolean).join(" · ");
 
@@ -11,7 +12,12 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
   // shares them via subgrid, so cards side by side keep their dividers level
   // even when one quote or byline runs longer.
   return (
-    <figure className="row-span-3 grid grid-rows-subgrid gap-0 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+    <figure
+      className={cn(
+        "row-span-3 grid grid-rows-subgrid gap-0 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8",
+        className
+      )}
+    >
       <Quote aria-hidden className="h-6 w-6 text-violet-400" strokeWidth={1.5} />
       <blockquote className="mt-5 text-base leading-7 text-slate-200">
         <p>{quote}</p>
@@ -59,14 +65,10 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
   );
 }
 
-// With only one or two quotes, size the grid to them rather than leaving
-// empty columns beside them.
-const columns =
-  testimonials.length === 1
-    ? "mx-auto max-w-2xl"
-    : testimonials.length === 2
-      ? "md:grid-cols-2"
-      : "md:grid-cols-2 lg:grid-cols-3";
+// Sized to the quotes: one sits alone at a readable width, two share the
+// row, and a short last row is centred rather than left beside empty columns.
+const grid = fitGrid(testimonials.length, { md: 2, lg: 3 });
+const columns = cn(grid.columns, testimonials.length === 1 && "mx-auto max-w-2xl");
 
 /** Homepage "Testimonials" section — omitted entirely until there are quotes to show. */
 const Testimonials = () => {
@@ -79,11 +81,12 @@ const Testimonials = () => {
         title="What our clients say"
         description="In their own words: the teams we've designed, built and shipped software with."
       />
-      <div className={cn("mt-16 grid grid-cols-1 gap-6", columns)}>
-        {testimonials.map((testimonial) => (
+      <div className={cn("mt-16 grid gap-6", columns)}>
+        {testimonials.map((testimonial, i) => (
           <TestimonialCard
             key={`${testimonial.name}-${testimonial.company}`}
             testimonial={testimonial}
+            className={grid.item(i)}
           />
         ))}
       </div>

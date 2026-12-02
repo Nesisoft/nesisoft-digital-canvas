@@ -1,5 +1,6 @@
 import { resolveImage, type SiteContent } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { balancedColumns, fitGrid } from "@/lib/fitGrid";
 
 /** Shared by the homepage About teaser and the Company page. */
 
@@ -67,18 +68,18 @@ export function AboutPhotos({ photos, rise = false }: { photos: Photo[]; rise?: 
   );
 }
 
-/** Big numbers with small labels; a trailing "+" or "%" gets the gold accent. */
+/**
+ * Big numbers with small labels; a trailing "+" or "%" gets the gold accent.
+ * Up to four across, in even rows (five as three and two), and a short last
+ * row widens to fill it: a gap here would show as an empty tinted box.
+ */
 export function StatsGrid({ stats }: { stats: Stat[] }) {
   if (!stats.length) return null;
+  const grid = fitGrid(stats.length, { base: 2, md: balancedColumns(stats.length, 4) }, "fill");
   return (
-    <div
-      className={cn(
-        "grid grid-cols-2 gap-px overflow-hidden border border-white/10 bg-white/5",
-        stats.length >= 4 ? "md:grid-cols-4" : stats.length === 3 ? "md:grid-cols-3" : ""
-      )}
-    >
-      {stats.map((stat) => (
-        <div key={stat.label} className="bg-slate-950/40 p-8 text-center">
+    <div className={cn("grid gap-px overflow-hidden border border-white/10 bg-white/5", grid.columns)}>
+      {stats.map((stat, i) => (
+        <div key={stat.label} className={cn("bg-slate-950/40 p-8 text-center", grid.item(i))}>
           <div className="font-display text-4xl font-bold tabular-nums tracking-tight text-white md:text-5xl">
             {stat.number.replace(/[^\d.,]+$/, "")}
             <span className="text-gold-300">{stat.number.match(/[^\d.,]+$/)?.[0]}</span>

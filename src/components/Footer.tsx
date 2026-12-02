@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { services } from "@/data/services";
-import { internalProjects, projectPath } from "@/data/projects";
+import { projectPath } from "@/data/projects";
+import { useProjects } from "@/hooks/useProjects";
 import { LogoMark } from "@/components/LogoMark";
 import { trackEvent } from "@/lib/analytics";
 
@@ -10,6 +11,11 @@ const { bookingUrl } = siteConfig.contact;
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
+  // The platforms published in /admin (as the menu lists them), not a fixed
+  // list: a drafted platform shouldn't stay linked from every page.
+  const platforms = useProjects()
+    .filter((p) => p.type === "Internal platform")
+    .slice(0, 4);
 
   return (
     <footer className="relative border-t border-white/10 bg-[#09090b] text-white">
@@ -126,7 +132,7 @@ const Footer = () => {
             <div>
               <h3 className="text-sm font-semibold text-white">Platforms</h3>
               <ul className="mt-4 space-y-3 text-sm text-slate-300">
-                {internalProjects.slice(0, 4).map((project) => (
+                {platforms.map((project) => (
                   <li key={project.slug}>
                     <Link
                       to={projectPath(project)}

@@ -10,6 +10,8 @@ import { PlatformMark, StatusPill } from "@/components/PlatformBits";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { useProjects } from "@/hooks/useProjects";
 import { resolveImage } from "@/lib/api";
+import { balancedColumns, fitGrid } from "@/lib/fitGrid";
+import { cn } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import type { Project } from "@/data/projects";
 
@@ -113,6 +115,20 @@ const Platform = () => {
   ].filter(Boolean) as { label: string; href: string }[];
   const others = projects.filter((p) => p.type === "Internal platform" && p.slug !== project.slug);
 
+  // Every list here is edited in /admin, so each grid is sized to what it
+  // holds (src/lib/fitGrid.ts): no empty columns beside one or two items,
+  // short last rows centred (cards) or widened to fill (bordered tiles), and
+  // numbered steps left in reading order.
+  const audienceGrid = fitGrid(audiences.length, { md: 2, lg: audiences.length === 3 ? 3 : 2 });
+  const featureGrid = fitGrid(
+    project.features.length,
+    { sm: 2, lg: balancedColumns(project.features.length, 3) },
+    "fill"
+  );
+  const stepGrid = fitGrid(steps.length, { sm: 2, lg: balancedColumns(steps.length, 4) }, "start");
+  const galleryGrid = fitGrid(gallery.length, { sm: 2, lg: balancedColumns(gallery.length, 3, 2) });
+  const otherGrid = fitGrid(others.length, { md: 3 });
+
   return (
     <>
       <Seo
@@ -202,9 +218,9 @@ const Platform = () => {
               eyebrow="Who it's for"
               title={audiences.length === 2 ? `Built for both sides of ${project.name}` : `Who ${project.name} is for`}
             />
-            <div className={`mt-12 grid gap-6 ${audiences.length > 1 ? "md:grid-cols-2" : ""}`}>
-              {audiences.map((audience) => (
-                <div key={audience.title} className="border border-white/10 bg-white/[0.03] p-8">
+            <div className={cn("mt-12 grid gap-6", audienceGrid.columns, audiences.length === 1 && "max-w-3xl")}>
+              {audiences.map((audience, i) => (
+                <div key={audience.title} className={cn("border border-white/10 bg-white/[0.03] p-8", audienceGrid.item(i))}>
                   <span className={eyebrow}>{audience.role}</span>
                   <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white">{audience.title}</h2>
                   {audience.description && <p className="mt-3 text-slate-300">{audience.description}</p>}
@@ -228,9 +244,9 @@ const Platform = () => {
         {project.features.length > 0 && (
           <Section id="features">
             <SectionHeading align="left" eyebrow="Features" title={`What ${project.name} does`} />
-            <div className="mt-12 grid gap-px overflow-hidden border border-white/10 bg-white/5 sm:grid-cols-2 lg:grid-cols-3">
-              {project.features.map((feature) => (
-                <div key={feature} className="flex items-start gap-3 bg-slate-950/40 p-6">
+            <div className={cn("mt-12 grid gap-px overflow-hidden border border-white/10 bg-white/5", featureGrid.columns)}>
+              {project.features.map((feature, i) => (
+                <div key={feature} className={cn("flex items-start gap-3 bg-slate-950/40 p-6", featureGrid.item(i))}>
                   <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold-300" />
                   <span className="font-medium text-white">{feature}</span>
                 </div>
@@ -243,9 +259,9 @@ const Platform = () => {
         {steps.length > 0 && (
           <Section id="how-it-works">
             <SectionHeading align="left" eyebrow="How it works" title={`${project.name} in ${steps.length} steps`} />
-            <ol className={`mt-12 grid gap-6 sm:grid-cols-2 ${steps.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+            <ol className={cn("mt-12 grid gap-6", stepGrid.columns)}>
               {steps.map((step, i) => (
-                <li key={step.title} className="border-t-2 border-violet-500/60 pt-5">
+                <li key={step.title} className={cn("border-t-2 border-violet-500/60 pt-5", stepGrid.item(i))}>
                   <span className="font-mono text-sm text-gold-300">{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="mt-2 text-lg font-semibold text-white">{step.title}</h3>
                   {step.description && <p className="mt-2 text-slate-300">{step.description}</p>}
@@ -259,14 +275,18 @@ const Platform = () => {
         {gallery.length > 0 && (
           <Section id="screens">
             <SectionHeading align="left" eyebrow="A closer look" title={`Inside ${project.name}`} />
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={cn("mt-12 grid gap-4", galleryGrid.columns, gallery.length === 1 && "mx-auto max-w-4xl")}>
               {gallery.map((src, i) => (
                 <img
                   key={src}
                   src={resolveImage(src)}
                   alt={`${project.name} screen ${i + 1}`}
                   loading="lazy"
-                  className="aspect-[4/3] w-full border border-white/10 object-cover"
+                  className={cn(
+                    "w-full border border-white/10 object-cover",
+                    gallery.length === 1 ? "aspect-[16/10]" : "aspect-[4/3]",
+                    galleryGrid.item(i)
+                  )}
                 />
               ))}
             </div>
@@ -322,19 +342,36 @@ const Platform = () => {
         {others.length > 0 && (
           <Section id="more-platforms">
             <SectionHeading align="left" eyebrow="More from Nesisoft" title="Our other platforms" />
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {others.map((other) => (
+            <div className={cn("mt-10 grid gap-4", otherGrid.columns)}>
+              {others.map((other, i) => (
                 <Link
                   key={other.slug}
                   to={`/platforms/${other.slug}`}
-                  className="group flex flex-col border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-violet-500/30 hover:bg-white/[0.055]"
+                  className={cn(
+                    "group flex flex-col border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-violet-500/30 hover:bg-white/[0.055]",
+                    // A single other platform runs across the row: name, line, link.
+                    others.length === 1 && "md:flex-row md:items-center md:gap-8 md:p-8",
+                    otherGrid.item(i)
+                  )}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-3">
                     <PlatformMark project={other} />
                     <span className="font-display text-lg font-bold text-white">{other.name}</span>
                   </div>
-                  <p className="mt-4 flex-1 text-sm leading-6 text-slate-300">{other.tagline || other.description}</p>
-                  <span className="mt-4 inline-flex items-center text-sm font-medium text-violet-300">
+                  <p
+                    className={cn(
+                      "mt-4 flex-1 text-sm leading-6 text-slate-300",
+                      others.length === 1 && "md:mt-0 md:text-base"
+                    )}
+                  >
+                    {other.tagline || other.description}
+                  </p>
+                  <span
+                    className={cn(
+                      "mt-4 inline-flex items-center text-sm font-medium text-violet-300",
+                      others.length === 1 && "md:mt-0 md:shrink-0"
+                    )}
+                  >
                     View {other.name}
                     <ArrowUpRight className="ml-1 h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>

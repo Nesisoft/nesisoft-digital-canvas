@@ -4,6 +4,8 @@ import bundledPosts from "virtual:blog-index";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { fetchPostSummaries, resolveImage, type BlogIndexEntry } from "@/lib/api";
 import { formatPostDate } from "@/lib/postDate";
+import { fitGrid } from "@/lib/fitGrid";
+import { cn } from "@/lib/utils";
 
 const SHOWN = 3;
 
@@ -21,6 +23,10 @@ const LatestPosts = () => {
   });
   const latest = posts.slice(0, SHOWN);
   if (latest.length === 0) return null;
+  // Sized to what's published: one article lies sideways across the row,
+  // two share it.
+  const wide = latest.length === 1;
+  const grid = fitGrid(latest.length, { md: SHOWN });
 
   return (
     <Section id="writing">
@@ -35,15 +41,24 @@ const LatestPosts = () => {
           All articles →
         </Link>
       </div>
-      <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-        {latest.map((post) => (
+      <div className={cn("mt-12 grid gap-6", grid.columns)}>
+        {latest.map((post, i) => (
           <Link
             key={post.slug}
             to={`/blog/${post.slug}`}
-            className="group flex h-full flex-col overflow-hidden border border-white/10 bg-white/[0.03] transition-colors hover:border-violet-500/30 hover:bg-white/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]"
+            className={cn(
+              "group flex h-full flex-col overflow-hidden border border-white/10 bg-white/[0.03] transition-colors hover:border-violet-500/30 hover:bg-white/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]",
+              wide && "md:flex-row",
+              grid.item(i)
+            )}
           >
             {post.image && (
-              <div className="aspect-[16/9] overflow-hidden">
+              <div
+                className={cn(
+                  "relative aspect-[16/9] overflow-hidden",
+                  wide && "md:aspect-auto md:min-h-[20rem] md:w-1/2 md:flex-shrink-0"
+                )}
+              >
                 <img
                   src={resolveImage(post.image)}
                   alt=""
@@ -51,14 +66,28 @@ const LatestPosts = () => {
                   decoding="async"
                   width={640}
                   height={360}
-                  className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
+                  className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
             )}
-            <div className="flex flex-1 flex-col p-6">
+            <div className={cn("flex flex-1 flex-col p-6", wide && "md:justify-center md:p-10")}>
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-gold-300">{post.category}</p>
-              <h3 className="mt-3 text-lg font-semibold leading-7 text-white">{post.title}</h3>
-              <p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-slate-300">{post.excerpt}</p>
+              <h3
+                className={cn(
+                  "mt-3 text-lg font-semibold leading-7 text-white",
+                  wide && "md:font-display md:text-3xl md:font-bold md:leading-tight md:tracking-tight"
+                )}
+              >
+                {post.title}
+              </h3>
+              <p
+                className={cn(
+                  "mt-3 line-clamp-3 flex-1 text-sm leading-6 text-slate-300",
+                  wide && "md:flex-none md:text-base md:leading-7"
+                )}
+              >
+                {post.excerpt}
+              </p>
               <p className="mt-5 text-xs text-slate-400">{formatPostDate(post.date)}</p>
             </div>
           </Link>

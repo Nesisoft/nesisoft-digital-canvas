@@ -111,6 +111,15 @@ scripts/
 
 ### Editing content
 
+- **Lists size themselves to what's published.** Projects, platforms,
+  articles, the team, stats and the other lists edited in `/admin` use
+  `src/lib/fitGrid.ts`: never more columns than items (two cards share the
+  row rather than sitting in half of a four-column grid), a single item gets
+  a wide sideways card, a short last row is centred (cards) or widened to
+  fill it (bordered tiles, which would otherwise show an empty box), and a
+  section or group with nothing in it is left out or shows a short message.
+  The helper builds its class names at runtime, so `tailwind.config.ts`
+  safelists them.
 - **Brand, contact, and SEO defaults** live in `src/config/site.ts` — change
   them in one place rather than hardcoding anywhere. Set
   `siteConfig.contact.bookingUrl` to a Cal.com or Calendly link to make

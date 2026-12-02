@@ -3,8 +3,25 @@ import { Section, SectionHeading } from "@/components/ui/section";
 import { resolveImage, type TeamMember } from "@/lib/api";
 import { initials } from "@/lib/utils";
 import { useTeam } from "@/hooks/useTeam";
+import { fitGrid } from "@/lib/fitGrid";
+import { cn } from "@/lib/utils";
 
-const GRID = "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3";
+/**
+ * Two across on phones, three on desktop, sized to the team: one or two
+ * people keep a portrait card's size and sit in the middle rather than
+ * stretching across the row, and a short last row is centred.
+ */
+function teamGrid(count: number) {
+  const grid = fitGrid(count, { base: 2, lg: 3 });
+  return {
+    className: cn(
+      "grid gap-4 sm:gap-6",
+      grid.columns,
+      count === 1 ? "mx-auto max-w-sm" : count === 2 ? "mx-auto max-w-3xl" : ""
+    ),
+    item: grid.item,
+  };
+}
 // Portrait photos, as large as the column allows.
 const PHOTO = "aspect-[4/5] w-full";
 
@@ -14,12 +31,17 @@ const SOCIALS = [
   { key: "github", label: "GitHub", Icon: Github },
 ] as const;
 
-function MemberCard({ member }: { member: TeamMember }) {
+function MemberCard({ member, className }: { member: TeamMember; className?: string }) {
   const image = resolveImage(member.image);
   const socials = member.socials || {};
   const links = SOCIALS.filter(({ key }) => socials[key]);
   return (
-    <article className="group flex flex-col overflow-hidden border border-white/10 bg-white/[0.03] transition-colors hover:border-violet-500/30">
+    <article
+      className={cn(
+        "group flex flex-col overflow-hidden border border-white/10 bg-white/[0.03] transition-colors hover:border-violet-500/30",
+        className
+      )}
+    >
       {image ? (
         <img
           src={image}
@@ -66,10 +88,11 @@ function MemberCard({ member }: { member: TeamMember }) {
 
 /** Card-shaped placeholders while the team loads (the same size, so nothing jumps). */
 function TeamSkeleton() {
+  const grid = teamGrid(3);
   return (
-    <div className={GRID} aria-busy="true" aria-label="Loading the team">
+    <div className={grid.className} aria-busy="true" aria-label="Loading the team">
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="animate-pulse border border-white/10 bg-white/[0.03]">
+        <div key={i} className={cn("animate-pulse border border-white/10 bg-white/[0.03]", grid.item(i))}>
           <div className={`${PHOTO} bg-white/[0.05]`} />
           <div className="p-4 sm:p-5">
             <div className="h-5 w-3/4 bg-white/[0.06]" />
@@ -85,10 +108,11 @@ function TeamSkeleton() {
 export function TeamGrid() {
   const { members, loading } = useTeam();
   if (loading) return <TeamSkeleton />;
+  const grid = teamGrid(members.length);
   return (
-    <div className={GRID}>
-      {members.map((member) => (
-        <MemberCard key={member.id} member={member} />
+    <div className={grid.className}>
+      {members.map((member, i) => (
+        <MemberCard key={member.id} member={member} className={grid.item(i)} />
       ))}
     </div>
   );

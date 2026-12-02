@@ -25,6 +25,7 @@ import { Paragraphs } from "@/components/AboutBits";
 import { ApplicationForm } from "@/components/ApplicationForm";
 import { useTrainingships } from "@/hooks/useTrainingships";
 import { cn } from "@/lib/utils";
+import { balancedColumns, fitGrid } from "@/lib/fitGrid";
 
 const TRACK_ICONS: Record<string, LucideIcon> = {
   frontend: LayoutTemplate,
@@ -57,6 +58,15 @@ const Trainingships = () => {
       ["Time", page.commitment],
     ] as [string, string][]
   ).filter(([, value]) => value);
+  // Highlight tiles in even rows, a short last row widened to fill it; track
+  // cards two across, an odd one out centred (a single track keeps a
+  // readable width).
+  const highlightGrid = fitGrid(
+    page.highlights.length,
+    { sm: 2, lg: balancedColumns(page.highlights.length, 4) },
+    "fill"
+  );
+  const trackGrid = fitGrid(page.tracks.length, { md: 2 });
 
   const chooseTrack = (id: string) => {
     setTrack(id);
@@ -130,11 +140,11 @@ const Trainingships = () => {
         {page.highlights.length > 0 && (
           <Section className="pt-4">
             <SectionHeading align="left" eyebrow="What you'll do" title="Real work, real feedback" />
-            <div className="mt-12 grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={cn("mt-12 grid gap-px overflow-hidden border border-white/10 bg-white/10", highlightGrid.columns)}>
               {page.highlights.map((item, i) => {
                 const Icon = HIGHLIGHT_ICONS[i % HIGHLIGHT_ICONS.length];
                 return (
-                  <div key={item.title} className="bg-[#0c0c0f] p-6">
+                  <div key={item.title} className={cn("bg-[#0c0c0f] p-6", highlightGrid.item(i))}>
                     <Icon aria-hidden className="h-6 w-6 text-violet-300" strokeWidth={1.5} />
                     <h3 className="mt-4 text-lg font-semibold text-white">{item.title}</h3>
                     {item.description && <p className="mt-2 text-sm leading-6 text-slate-300">{item.description}</p>}
@@ -152,11 +162,11 @@ const Trainingships = () => {
             title="Choose what you want to learn"
             description="Each track pairs you with people from our team who do that work every day."
           />
-          <div className="mt-12 grid gap-6 md:grid-cols-2">
-            {page.tracks.map((t) => {
+          <div className={cn("mt-12 grid gap-6", trackGrid.columns, page.tracks.length === 1 && "max-w-3xl")}>
+            {page.tracks.map((t, i) => {
               const Icon = TRACK_ICONS[t.id] ?? GraduationCap;
               return (
-                <div key={t.id} className="flex flex-col border border-white/10 bg-white/[0.03] p-6 md:p-7">
+                <div key={t.id} className={cn("flex flex-col border border-white/10 bg-white/[0.03] p-6 md:p-7", trackGrid.item(i))}>
                   <Icon aria-hidden className="h-7 w-7 text-violet-300" strokeWidth={1.5} />
                   <h3 className="mt-5 font-display text-2xl font-bold tracking-tight text-white">{t.name}</h3>
                   {t.description && <p className="mt-2 flex-1 leading-relaxed text-slate-300">{t.description}</p>}
