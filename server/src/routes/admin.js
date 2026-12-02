@@ -375,6 +375,13 @@ router.get("/posts/:id", async (req, res) => {
   res.json(toAdminPost(post));
 });
 
+// A change the public site shows (a published post or project, or one being
+// published or unpublished) rebuilds it, so its prerendered pages, sitemap and
+// feed follow (server/src/siteRebuild.js). Editing a draft that stays a draft
+// doesn't. `siteRebuild` tells /admin what happened: "started", "failed",
+// "off" (no hook set) or "not-needed".
+const rebuildIf = (shown, reason) => (shown ? requestSiteRebuild(reason) : "not-needed");
+
 router.post("/posts", async (req, res) => {
   const body = req.body || {};
   const slug = slugify(toText("slug", body.slug || body.title || ""));
@@ -391,7 +398,8 @@ router.post("/posts", async (req, res) => {
     date: body.date ? toDate(body.date) : new Date(),
     published: body.published === undefined ? true : toBool("published", body.published),
   });
-  res.status(201).json(toAdminPost(post));
+  const siteRebuild = await rebuildIf(post.published, `post ${post.slug} added`);
+  res.status(201).json({ ...toAdminPost(post), siteRebuild });
 });
 
 router.put("/posts/:id", async (req, res) => {
@@ -405,18 +413,23 @@ router.put("/posts/:id", async (req, res) => {
   }
   if (body.date) values.date = toDate(body.date);
 
-  const post = Object.keys(values).length
-    ? await updatePost(req.params.id, values)
-    : await findPost(req.params.id);
+  const changing = Object.keys(values).length > 0;
+  const before = changing ? await findPost(req.params.id) : null;
+  const post = changing ? await updatePost(req.params.id, values) : await findPost(req.params.id);
   if (!post) return res.status(404).json({ error: "Post not found" });
-  res.json(toAdminPost(post));
+  const siteRebuild = changing
+    ? await rebuildIf(before?.published || post.published, `post ${post.slug} changed`)
+    : "not-needed";
+  res.json({ ...toAdminPost(post), siteRebuild });
 });
 
 router.delete("/posts/:id", async (req, res) => {
+  const before = await findPost(req.params.id);
   if (!(await deletePost(req.params.id))) {
     return res.status(404).json({ error: "Post not found" });
   }
-  res.json({ ok: true });
+  const siteRebuild = await rebuildIf(before?.published, `post ${before?.slug ?? req.params.id} deleted`);
+  res.json({ ok: true, siteRebuild });
 });
 
 // --- Team CRUD ---
@@ -563,13 +576,6 @@ router.get("/projects/:id", async (req, res) => {
   if (!project) return res.status(404).json({ error: "Project not found" });
   res.json(toAdminProject(project));
 });
-
-// A change the public site shows (a published project, or one being
-// published or drafted) rebuilds it, so its prerendered pages and sitemap
-// follow (server/src/siteRebuild.js). Editing a draft that stays a draft
-// doesn't. `siteRebuild` tells /admin what happened: "started", "failed",
-// "off" (no hook set) or "not-needed".
-const rebuildIf = (shown, reason) => (shown ? requestSiteRebuild(reason) : "not-needed");
 
 router.post("/projects", async (req, res) => {
   const body = req.body || {};

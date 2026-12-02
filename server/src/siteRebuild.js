@@ -2,9 +2,9 @@
  * Rebuilds the live site after a change in /admin that its prerendered pages
  * show. Pages, the sitemap and what a page shows before its data loads are
  * built from what the site publishes at build time
- * (scripts/live-snapshot-plugin.ts), so without a rebuild a project drafted
- * in /admin keeps its prerendered page, and flashes in lists, until the next
- * deploy.
+ * (scripts/live-snapshot-plugin.ts), so without a rebuild a project or post
+ * unpublished in /admin keeps its prerendered page, and flashes in lists,
+ * until the next deploy.
  *
  * Set DEPLOY_HOOK_URL to a Vercel Deploy Hook for the production branch
  * (Project Settings → Git → Deploy Hooks). It's a secret: anyone with the

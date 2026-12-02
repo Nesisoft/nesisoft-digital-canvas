@@ -1,3 +1,5 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
 import { DEFAULT_ESTIMATOR, type EstimatorConfig } from "../shared/estimator.js";
 
@@ -7,13 +9,15 @@ import { DEFAULT_ESTIMATOR, type EstimatorConfig } from "../shared/estimator.js"
  *
  *   import prices from "virtual:estimator-snapshot"   the price list (/admin → Pricing)
  *   import projects from "virtual:projects-snapshot"  the published projects (/admin → Projects)
+ *   import posts from "virtual:posts-snapshot"        the published blog posts, without their text
  *
  * Each is the API's answer, or null if it couldn't be read. The hooks that
  * use them (src/hooks/useEstimator.ts, useProjects.ts) show this until the
  * current data arrives, so anything changed after the build still shows once
  * the page loads. publishedProjects() gives the prerender and the sitemap the
  * same list (scripts/site-routes.ts), so a project drafted in /admin gets no
- * page and no sitemap entry, and one added there gets both.
+ * page and no sitemap entry, and one added there gets both. publishedPosts()
+ * does the same for the blog, with each post's text for its page.
  *
  * Fetched once per build and shared on globalThis: the prerender builds its
  * server bundle in a second Vite build that loads this file again, and both
@@ -30,18 +34,29 @@ type Name = keyof typeof SNAPSHOTS;
 
 const virtualId = (name: Name) => `virtual:${name}-snapshot`;
 
+const POSTS_ID = "virtual:posts-snapshot";
+
 export function liveSnapshotPlugin(siteUrl: string): Plugin {
   let isBuild = false;
+  let root = process.cwd();
   return {
     name: "nesisoft-live-snapshot",
     configResolved(config) {
       isBuild = config.command === "build";
+      root = config.root;
     },
     resolveId(id) {
       const name = (Object.keys(SNAPSHOTS) as Name[]).find((n) => virtualId(n) === id);
-      return name ? `\0${id}` : undefined;
+      return name || id === POSTS_ID ? `\0${id}` : undefined;
     },
     async load(id) {
+      if (id === `\0${POSTS_ID}`) {
+        // The lists only need each post's summary; an article's text travels
+        // with its own prerendered page (prerender-plugin.ts).
+        const posts = isBuild ? await publishedPosts(root) : null;
+        const summaries = posts?.map(({ content: _content, ...summary }) => summary) ?? null;
+        return `export default ${JSON.stringify(summaries)};`;
+      }
       const name = (Object.keys(SNAPSHOTS) as Name[]).find((n) => `\0${virtualId(n)}` === id);
       if (!name) return undefined;
       const data = isBuild ? await liveSnapshot(siteUrl, name) : null;
@@ -60,6 +75,57 @@ export interface PublishedProject {
 export async function publishedProjects(siteUrl: string): Promise<PublishedProject[] | null> {
   const projects = await liveSnapshot(siteUrl, "projects");
   return projects?.map((p) => ({ slug: p.slug, platform: p.type === "Internal platform" })) ?? null;
+}
+
+/** A blog post as the public API serves it (BlogPost in src/lib/api.ts). */
+export interface LivePost {
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  image: string;
+  category: string;
+  author: string;
+  date: string;
+  readTime: string;
+}
+
+/**
+ * The blog posts the live site will publish once this deploy is done, newest
+ * first, or null. Unlike projects this can't come from the live API: a deploy
+ * copies its Markdown files into the database only after the build
+ * (deploy.js), so the API doesn't have a post added in this commit yet and
+ * can't tell it from one unpublished in /admin. A build with the database
+ * (DATABASE_URL, as production deploys have) asks it directly, applying the
+ * deploy's own rules (server/src/buildPosts.js). Without it (previews, local
+ * builds) this is null and the Markdown files are used, as before.
+ */
+export function publishedPosts(root: string): Promise<LivePost[] | null> {
+  const cache = ((globalThis as Cache).__nesisoftLiveSnapshots ??= new Map());
+  const key = `posts:${root}`;
+  if (!cache.has(key)) cache.set(key, readPosts(root));
+  return cache.get(key) as Promise<LivePost[] | null>;
+}
+
+async function readPosts(root: string): Promise<LivePost[] | null> {
+  if (!process.env.DATABASE_URL) {
+    console.log("\n[live] no DATABASE_URL: the blog is built from the Markdown files\n");
+    return null;
+  }
+  try {
+    // Loaded by path at run time, so Vite doesn't bundle server code into its config.
+    const url = pathToFileURL(path.join(root, "server", "src", "buildPosts.js")).href;
+    const { postsForBuild } = (await import(url)) as { postsForBuild: () => Promise<LivePost[]> };
+    const posts = await postsForBuild();
+    console.log(`\n[live] building the blog from the database: ${posts.length} published posts\n`);
+    return posts;
+  } catch (err) {
+    console.warn(
+      `\n[live] couldn't read the blog posts from the database: ${(err as Error).message}. ` +
+        "The blog is built from the Markdown files.\n"
+    );
+    return null;
+  }
 }
 
 type Cache = typeof globalThis & { __nesisoftLiveSnapshots?: Map<string, Promise<unknown>> };

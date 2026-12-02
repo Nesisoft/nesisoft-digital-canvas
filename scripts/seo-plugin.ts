@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { publishedProjects } from "./live-snapshot-plugin";
+import { publishedPosts, publishedProjects } from "./live-snapshot-plugin";
 import { getSiteRoutes, readBlogPosts } from "./site-routes";
 
 /**
@@ -24,12 +24,17 @@ export function seoPlugin(siteUrl: string): Plugin {
       const outDir = path.join(root, "dist");
       if (!fs.existsSync(outDir)) return;
 
-      const blogPosts = readBlogPosts(path.join(root, "src", "content", "blog"));
+      // The posts the live site will publish (live-snapshot-plugin.ts), or the
+      // Markdown files when the build can't tell.
+      const posts = await publishedPosts(root);
+      const blogPosts = posts ?? readBlogPosts(path.join(root, "src", "content", "blog"));
       const today = new Date().toISOString().split("T")[0];
 
       // ---- sitemap.xml ----
       // The same route list the prerender renders, minus its noindex pages.
-      const urls = getSiteRoutes(root, await publishedProjects(siteUrl)).filter((route) => !route.noindex);
+      const urls = getSiteRoutes(root, await publishedProjects(siteUrl), posts).filter(
+        (route) => !route.noindex
+      );
 
       const sitemap =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +

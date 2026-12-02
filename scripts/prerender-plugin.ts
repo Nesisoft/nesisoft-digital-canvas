@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { build, type Plugin, type ResolvedConfig } from "vite";
 import { unfilledPrices } from "../shared/price-tokens.js";
-import { publishedProjects } from "./live-snapshot-plugin";
+import { publishedPosts, publishedProjects, type LivePost } from "./live-snapshot-plugin";
 import { getSiteRoutes } from "./site-routes";
 
 /**
@@ -41,7 +41,10 @@ const MISMATCH_GUARD = `<script>
   [data-prerender-mismatch] #prerender-boot { display: block; }
 </style>`;
 
-type Render = (url: string) => Promise<{ html: string; head: string }>;
+/** Query data a page is rendered with: [queryKey, data] (src/entry-server.tsx). */
+type Seed = [readonly unknown[], unknown];
+type Rendered = { html: string; head: string; state: string | null };
+type Render = (url: string, seeds?: Seed[]) => Promise<Rendered>;
 
 /**
  * Build-time prerender. After the client build, renders every public page —
@@ -49,6 +52,11 @@ type Render = (url: string) => Promise<{ html: string; head: string }>;
  * server renderer (src/entry-server.tsx), so crawlers and link previews that
  * don't run JavaScript get the real content and that page's own <head> tags.
  * In the browser, src/main.tsx hydrates the markup.
+ *
+ * A blog post's page is rendered with that post as the live site will serve
+ * it (live-snapshot-plugin.ts: its text from the database when it was
+ * written or edited in /admin), and carries that data in the page, so the
+ * browser hydrates the same text instead of the Markdown file's.
  *
  * Writes into dist/:
  *  - index.html and every other route's files (see outputFilesFor)
@@ -109,12 +117,15 @@ export function prerenderPlugin(siteUrl: string): Plugin {
         // is overwritten with the prerendered homepage.
         write("200.html", template);
 
-        // The projects the live site publishes, as the app's bundles have them,
-        // so a drafted project gets no page and an added one gets its own.
+        // What the live site publishes, as the app's bundles have it: a project
+        // or post unpublished in /admin gets no page, one added there its own.
         const projects = await publishedProjects(siteUrl);
-        const routes = getSiteRoutes(config.root, projects).map((route) => route.path);
+        const posts = await publishedPosts(config.root);
+        const postsBySlug = new Map<string, LivePost>(posts?.map((post) => [post.slug, post]) ?? []);
+        const routes = getSiteRoutes(config.root, projects, posts).map((route) => route.path);
         for (const route of routes) {
-          const rendered = await render(route);
+          const post = route.startsWith("/blog/") ? postsBySlug.get(route.slice("/blog/".length)) : undefined;
+          const rendered = await render(route, post ? [[["post", post.slug], post]] : []);
           // A price placeholder neither price list could fill (a typo, or
           // one in a title or excerpt) would be published as written.
           const unfilled = unfilledPrices(rendered.html + rendered.head);
@@ -144,9 +155,10 @@ export function prerenderPlugin(siteUrl: string): Plugin {
  * Fills the built index.html with one rendered page: marks <html> with its
  * path, swaps the template's default SEO tags (between the seo markers) for
  * the page's own, and puts the markup in #root — byte for byte what React
- * hydrates, so the boot loader moves out to #prerender-boot.
+ * hydrates, so the boot loader moves out to #prerender-boot. The data the page
+ * was rendered with, if any, follows as JSON for src/main.tsx to load first.
  */
-function toPage(template: string, route: string, { html, head }: { html: string; head: string }) {
+function toPage(template: string, route: string, { html, head, state }: Rendered) {
   let page = replace(template, /<html([^>]*)>/, (_, attrs) => `<html${attrs} data-prerendered="${route}">`);
   page = replace(page, /( *)<!-- seo -->[\s\S]*?<!-- \/seo -->/, (_, indent: string) =>
     `${head}\n${MISMATCH_GUARD}`.replace(/^/gm, indent)
@@ -154,7 +166,10 @@ function toPage(template: string, route: string, { html, head }: { html: string;
   page = replace(
     page,
     /<div id="root">([\s\S]*)<\/div>(\s*<\/body>)/,
-    (_, boot, end) => `<div id="root">${html}</div>\n    <div id="prerender-boot">${boot}</div>${end}`
+    (_, boot, end) =>
+      `<div id="root">${html}</div>\n    <div id="prerender-boot">${boot}</div>` +
+      (state ? `\n    <script type="application/json" id="query-state">${state}</script>` : "") +
+      end
   );
   return page;
 }

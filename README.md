@@ -183,7 +183,9 @@ scripts/
   copies in new files and changes to existing ones (see
   [Deployment](#deployment-vercel)). Once a post is edited, unpublished or
   deleted in `/admin`, it belongs to `/admin`: later changes to its file
-  aren't copied over it, and a deleted post isn't brought back. Prices in a
+  aren't copied over it, and a deleted post isn't brought back. The build
+  prerenders what that leaves published (see [Prerendering](#prerendering)),
+  so an unpublished post's file doesn't keep its page. Prices in a
   post can come from `/admin` → **Pricing** instead of being typed in: see
   [Cost calculator](#cost-calculator).
 
@@ -468,8 +470,9 @@ share one domain (and the admin session cookie stays first-party).
      `VITE_` values are baked in at build time, so redeploy after changing them.
    - Optionally `DEPLOY_HOOK_URL`: a Deploy Hook for the production branch
      (Project Settings → Git → Deploy Hooks → create one for `main`). With it,
-     a change to a published project in `/admin` rebuilds the site, so its
-     prerendered pages and sitemap follow within a couple of minutes (see
+     a change to a published project or post in `/admin` rebuilds the site,
+     so its prerendered pages, sitemap and feed follow within a couple of
+     minutes (see
      [Prerendering](#prerendering)). Treat it as a secret: anyone with the URL
      can start a deploy.
 
@@ -571,18 +574,32 @@ page's real content and its own title, description, canonical, Open Graph tags
 and JSON-LD. The browser then hydrates that markup. The route list lives in
 `scripts/site-routes.ts` and also feeds the sitemap.
 
-**Projects come from what the live site publishes.** The build reads the
-published projects (and the price list) from the live site's API
+**Projects and posts come from what the site publishes.** The build reads
+the published projects (and the price list) from the live site's API
 (`scripts/live-snapshot-plugin.ts`) and builds the platform and case-study
 pages, the sitemap, and what lists, the menu and the footer show before their
-data loads, from that. So a project drafted in `/admin` gets no page or
-sitemap entry and never flashes in a list, and one added there gets a full
-prerendered page. If the build can't reach the live site, it falls back to
-`src/data/projects.ts` and says so in the build log. Because this is fixed at
-build time, set `DEPLOY_HOOK_URL` (see [Deployment](#deployment-vercel)) so
-that publishing, drafting, editing or deleting a published project rebuilds
-the site; without it, the prerendered pages catch up at the next deploy
-(lists still load the current projects as the page opens).
+data loads, from that. If it can't reach the live site, it falls back to
+`src/data/projects.ts` and says so in the build log.
+
+Blog posts work the same way, with one difference: a deploy copies its
+Markdown files into the database only *after* the build, so the live API
+doesn't have a post added in that commit yet. So a build that has the
+database (`DATABASE_URL`, as production deploys do) asks it directly what the
+deploy will leave published (`server/src/buildPosts.js`, using the sync's own
+rule from `server/src/bundledPosts.js`): new files, posts published in the
+database (with their `/admin` text when they were edited there, or written
+there), and not posts unpublished or deleted in `/admin`. Those make the post
+pages, the blog list, the latest articles, the sitemap and `rss.xml`. Each
+post's page carries the post's data, so the browser starts from the same text.
+Builds without the database (previews, local) use the Markdown files.
+
+So a project or post unpublished in `/admin` gets no page or sitemap entry and
+never flashes in a list, and one added there gets a full prerendered page.
+Because this is fixed at build time, set `DEPLOY_HOOK_URL` (see
+[Deployment](#deployment-vercel)) so that publishing, unpublishing, editing or
+deleting a published project or post rebuilds the site; without it, the
+prerendered pages catch up at the next deploy (pages still load the current
+content as they open).
 
 Each page is written as both `dist/<path>/index.html` and `dist/<path>.html`,
 plus `dist/404.html` (the NotFound page, for unknown addresses, with a 404
