@@ -310,7 +310,7 @@ names, wording and multipliers can change. Saving takes effect at once. Until pr
 the starting prices in `shared/estimator.js` apply; they're a starting
 point, so set your own. The prerendered pages (what search engines read
 first) are built with the saved prices as the live site served them during
-the build (`scripts/estimator-snapshot-plugin.ts`), and switch to any saved
+the build (`scripts/live-snapshot-plugin.ts`), and switch to any saved
 since as they load. If the build can't reach the live site, it uses the
 starting prices instead and says so in the build log.
 
@@ -466,6 +466,12 @@ share one domain (and the admin session cookie stays first-party).
      form's emails (see [Contact form and inquiries](#contact-form-and-inquiries))
    - `VITE_WEB3FORMS_ACCESS_KEY`, and optionally `VITE_PLAUSIBLE_DOMAIN`.
      `VITE_` values are baked in at build time, so redeploy after changing them.
+   - Optionally `DEPLOY_HOOK_URL`: a Deploy Hook for the production branch
+     (Project Settings → Git → Deploy Hooks → create one for `main`). With it,
+     a change to a published project in `/admin` rebuilds the site, so its
+     prerendered pages and sitemap follow within a couple of minutes (see
+     [Prerendering](#prerendering)). Treat it as a secret: anyone with the URL
+     can start a deploy.
 
    Keep the database and Supabase variables out of the Preview environment
    (or point it at a separate Supabase project, which you then migrate
@@ -564,6 +570,19 @@ engines, AI crawlers and link previews that don't run JavaScript get each
 page's real content and its own title, description, canonical, Open Graph tags
 and JSON-LD. The browser then hydrates that markup. The route list lives in
 `scripts/site-routes.ts` and also feeds the sitemap.
+
+**Projects come from what the live site publishes.** The build reads the
+published projects (and the price list) from the live site's API
+(`scripts/live-snapshot-plugin.ts`) and builds the platform and case-study
+pages, the sitemap, and what lists, the menu and the footer show before their
+data loads, from that. So a project drafted in `/admin` gets no page or
+sitemap entry and never flashes in a list, and one added there gets a full
+prerendered page. If the build can't reach the live site, it falls back to
+`src/data/projects.ts` and says so in the build log. Because this is fixed at
+build time, set `DEPLOY_HOOK_URL` (see [Deployment](#deployment-vercel)) so
+that publishing, drafting, editing or deleting a published project rebuilds
+the site; without it, the prerendered pages catch up at the next deploy
+(lists still load the current projects as the page opens).
 
 Each page is written as both `dist/<path>/index.html` and `dist/<path>.html`,
 plus `dist/404.html` (the NotFound page, for unknown addresses, with a 404

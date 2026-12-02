@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
+import { publishedProjects } from "./live-snapshot-plugin";
 import { getSiteRoutes, readBlogPosts } from "./site-routes";
 
 /**
@@ -18,7 +19,7 @@ export function seoPlugin(siteUrl: string): Plugin {
     // Client build only: the prerender's SSR build (prerender-plugin.ts) reuses
     // this config, and has no feeds to write.
     apply: (_, env) => env.command === "build" && !env.isSsrBuild,
-    closeBundle() {
+    async closeBundle() {
       const root = process.cwd();
       const outDir = path.join(root, "dist");
       if (!fs.existsSync(outDir)) return;
@@ -28,7 +29,7 @@ export function seoPlugin(siteUrl: string): Plugin {
 
       // ---- sitemap.xml ----
       // The same route list the prerender renders, minus its noindex pages.
-      const urls = getSiteRoutes(root).filter((route) => !route.noindex);
+      const urls = getSiteRoutes(root, await publishedProjects(siteUrl)).filter((route) => !route.noindex);
 
       const sitemap =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +

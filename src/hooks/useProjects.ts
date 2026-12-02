@@ -1,17 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
+import snapshot from "virtual:projects-snapshot";
 import { fetchProjects } from "@/lib/api";
-import { projects as defaultProjects, type Project } from "@/data/projects";
+import { projects as bundledProjects, type Project } from "@/data/projects";
 
 /**
- * Projects are editable in /admin and served live from the API. The bundled
- * `src/data/projects.ts` acts as instant placeholder data (and the seed source)
- * so the homepage/nav render correctly with no flash and keep working offline.
+ * Until the live list arrives: the projects published when the site was
+ * built (scripts/live-snapshot-plugin.ts), or the bundled
+ * `src/data/projects.ts` if the build couldn't read them (the seed source and
+ * offline fallback). Prerendered pages are rendered with this too, so a
+ * project drafted in /admin isn't shown, even for a moment, after the next
+ * build.
  */
+const BUILT_IN: Project[] = snapshot ?? bundledProjects;
+
+/** The published projects, edited in /admin and served live from the API. */
 export function useProjects(): Project[] {
   const { data } = useQuery({
     queryKey: ["projects"],
     queryFn: fetchProjects,
-    placeholderData: defaultProjects,
+    placeholderData: BUILT_IN,
   });
-  return data ?? defaultProjects;
+  return data ?? BUILT_IN;
 }

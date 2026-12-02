@@ -50,6 +50,7 @@ import {
   type AdminPost,
   type AdminTeamMember,
   type AdminProject,
+  type SiteRebuild,
 } from "@/lib/adminApi";
 import { cn } from "@/lib/utils";
 import { formatRange } from "@shared/estimator.js";
@@ -650,6 +651,23 @@ function TeamPanel(props: PanelProps) {
 }
 
 /* ---------------- Projects ---------------- */
+/**
+ * The toast after saving or deleting a project, saying when the public site
+ * catches up: its prerendered pages and sitemap follow only once it's rebuilt
+ * (server/src/siteRebuild.js).
+ */
+function announceSaved(done: string, rebuild: SiteRebuild | undefined) {
+  if (rebuild === "started") {
+    toast.success(`${done}. The public site updates in a couple of minutes.`);
+  } else if (rebuild === "failed") {
+    toast.warning(`${done}, but the site couldn't be rebuilt.`, {
+      description: "Pages load the change as they open; their first view catches up at the next deploy.",
+    });
+  } else {
+    toast.success(done);
+  }
+}
+
 function ProjectsPanel(props: PanelProps) {
   const qc = useQueryClient();
   const { data: projects = [] } = useQuery({
@@ -668,7 +686,7 @@ function ProjectsPanel(props: PanelProps) {
       props.selectedId ? updateProject(props.selectedId, payload) : createProject(payload),
     onSuccess: (saved) => {
       invalidate();
-      toast.success(props.selectedId ? "Project saved" : "Project created");
+      announceSaved(props.selectedId ? "Project saved" : "Project created", saved.siteRebuild);
       props.onAfterSave(saved._id);
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Save failed"),
@@ -676,9 +694,9 @@ function ProjectsPanel(props: PanelProps) {
 
   const remove = useMutation({
     mutationFn: () => deleteProject(props.selectedId!),
-    onSuccess: () => {
+    onSuccess: (result) => {
       invalidate();
-      toast.success("Project deleted");
+      announceSaved("Project deleted", result.siteRebuild);
       props.onAfterDelete();
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Delete failed"),

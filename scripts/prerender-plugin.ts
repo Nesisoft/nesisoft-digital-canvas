@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { build, type Plugin, type ResolvedConfig } from "vite";
 import { unfilledPrices } from "../shared/price-tokens.js";
+import { publishedProjects } from "./live-snapshot-plugin";
 import { getSiteRoutes } from "./site-routes";
 
 /**
@@ -59,7 +60,7 @@ type Render = (url: string) => Promise<{ html: string; head: string }>;
  * The server bundle is built into a temp dir and deleted afterwards, so none
  * of it ships.
  */
-export function prerenderPlugin(): Plugin {
+export function prerenderPlugin(siteUrl: string): Plugin {
   let config: ResolvedConfig;
 
   return {
@@ -108,7 +109,10 @@ export function prerenderPlugin(): Plugin {
         // is overwritten with the prerendered homepage.
         write("200.html", template);
 
-        const routes = getSiteRoutes(config.root).map((route) => route.path);
+        // The projects the live site publishes, as the app's bundles have them,
+        // so a drafted project gets no page and an added one gets its own.
+        const projects = await publishedProjects(siteUrl);
+        const routes = getSiteRoutes(config.root, projects).map((route) => route.path);
         for (const route of routes) {
           const rendered = await render(route);
           // A price placeholder neither price list could fill (a typo, or

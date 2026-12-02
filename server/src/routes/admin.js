@@ -80,6 +80,7 @@ import { hashPassword, passwordProblem } from "../password.js";
 import { loginLimiter } from "../loginLimiter.js";
 import { detectImageType } from "../imageTypes.js";
 import { asyncRouter } from "./asyncRouter.js";
+import { requestSiteRebuild } from "../siteRebuild.js";
 
 const router = asyncRouter();
 
@@ -563,13 +564,21 @@ router.get("/projects/:id", async (req, res) => {
   res.json(toAdminProject(project));
 });
 
+// A change the public site shows (a published project, or one being
+// published or drafted) rebuilds it, so its prerendered pages and sitemap
+// follow (server/src/siteRebuild.js). Editing a draft that stays a draft
+// doesn't. `siteRebuild` tells /admin what happened: "started", "failed",
+// "off" (no hook set) or "not-needed".
+const rebuildIf = (shown, reason) => (shown ? requestSiteRebuild(reason) : "not-needed");
+
 router.post("/projects", async (req, res) => {
   const body = req.body || {};
   const slug = slugify(toText("slug", body.slug || body.name || ""));
   if (!slug) return res.status(400).json({ error: "Name or slug required" });
   const values = buildProjectValues(body);
   const project = await createProject({ slug, ...values, name: values.name || slug });
-  res.status(201).json(toAdminProject(project));
+  const siteRebuild = await rebuildIf(project.published, `project ${project.slug} added`);
+  res.status(201).json({ ...toAdminProject(project), siteRebuild });
 });
 
 router.put("/projects/:id", async (req, res) => {
@@ -579,18 +588,23 @@ router.put("/projects/:id", async (req, res) => {
     values.slug = slugify(toText("slug", body.slug));
     if (!values.slug) throw badRequest("Slug must contain letters or numbers");
   }
-  const project = Object.keys(values).length
-    ? await updateProject(req.params.id, values)
-    : await findProject(req.params.id);
+  const changing = Object.keys(values).length > 0;
+  const before = changing ? await findProject(req.params.id) : null;
+  const project = changing ? await updateProject(req.params.id, values) : await findProject(req.params.id);
   if (!project) return res.status(404).json({ error: "Project not found" });
-  res.json(toAdminProject(project));
+  const siteRebuild = changing
+    ? await rebuildIf(before?.published || project.published, `project ${project.slug} changed`)
+    : "not-needed";
+  res.json({ ...toAdminProject(project), siteRebuild });
 });
 
 router.delete("/projects/:id", async (req, res) => {
+  const before = await findProject(req.params.id);
   if (!(await deleteProject(req.params.id))) {
     return res.status(404).json({ error: "Project not found" });
   }
-  res.json({ ok: true });
+  const siteRebuild = await rebuildIf(before?.published, `project ${before?.slug ?? req.params.id} deleted`);
+  res.json({ ok: true, siteRebuild });
 });
 
 // --- Accounts (super admins only; see the guards above) ---

@@ -157,13 +157,25 @@ export const deletePost = (id: string) =>
   request<{ ok: true }>(`/api/admin/posts/${id}`, { method: "DELETE" });
 
 // --- projects ---
+/**
+ * Whether saving rebuilt the public site (server/src/siteRebuild.js): its
+ * prerendered pages show a project only once it's rebuilt.
+ */
+export type SiteRebuild = "started" | "failed" | "off" | "not-needed";
+
 export const listProjects = () => request<AdminProject[]>("/api/admin/projects");
 export const createProject = (body: Partial<AdminProject>) =>
-  request<AdminProject>("/api/admin/projects", { method: "POST", body: JSON.stringify(body) });
+  request<AdminProject & { siteRebuild?: SiteRebuild }>("/api/admin/projects", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 export const updateProject = (id: string, body: Partial<AdminProject>) =>
-  request<AdminProject>(`/api/admin/projects/${id}`, { method: "PUT", body: JSON.stringify(body) });
+  request<AdminProject & { siteRebuild?: SiteRebuild }>(`/api/admin/projects/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
 export const deleteProject = (id: string) =>
-  request<{ ok: true }>(`/api/admin/projects/${id}`, { method: "DELETE" });
+  request<{ ok: true; siteRebuild?: SiteRebuild }>(`/api/admin/projects/${id}`, { method: "DELETE" });
 
 // --- site content ---
 export const getContent = () => request<SiteContent>("/api/admin/content");
