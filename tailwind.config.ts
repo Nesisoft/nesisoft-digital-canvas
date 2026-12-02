@@ -11,6 +11,13 @@ export default {
 		"./src/**/*.{ts,tsx}",
 	],
 	prefix: "",
+	// Built at runtime by src/lib/fitGrid.ts (grids sized to their items), so
+	// the scanner can't see them in the source. Keep in step with MAX_COLUMNS.
+	safelist: [
+		{ pattern: /^grid-cols-(2|4|6|8|10|12)$/, variants: ["sm", "md", "lg", "xl"] },
+		{ pattern: /^col-span-(2|3|4|5|6|8|10|12)$/, variants: ["sm", "md", "lg", "xl"] },
+		{ pattern: /^col-start-(2|3|4|5|6|auto)$/, variants: ["sm", "md", "lg", "xl"] },
+	],
 	theme: {
 		container: {
 			center: true,

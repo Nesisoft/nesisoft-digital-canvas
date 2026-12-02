@@ -13,6 +13,8 @@ import { formatPostDate, getAllPosts } from "@/lib/blog";
 import { fetchPostSummaries, resolveImage, type PostSummary } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { WEB3FORMS_KEY, submitToWeb3Forms } from "@/lib/web3forms";
+import { fitGrid } from "@/lib/fitGrid";
+import { cn } from "@/lib/utils";
 
 const Blog = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -47,6 +49,11 @@ const Blog = () => {
         .includes(normalizedQuery);
     return matchesCategory && matchesSearch;
   });
+  // Up to three across, never more columns than articles: one lies sideways
+  // across the row, two share it. A longer list's last row stays left-aligned,
+  // newest first.
+  const widePost = filteredPosts.length === 1;
+  const postGrid = fitGrid(filteredPosts.length, { md: 2, lg: 3 }, "start");
 
   const handleNewsletterSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -177,27 +184,36 @@ const Blog = () => {
               }
             />
           ) : filteredPosts.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredPosts.map((post) => (
+            <div className={cn("grid gap-6", postGrid.columns)}>
+              {filteredPosts.map((post, i) => (
                 <Link
                   key={post.slug}
                   to={`/blog/${post.slug}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-colors hover:border-violet-500/30 hover:bg-white/[0.055]"
+                  className={cn(
+                    "group flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-colors hover:border-violet-500/30 hover:bg-white/[0.055]",
+                    widePost && "md:flex-row",
+                    postGrid.item(i)
+                  )}
                 >
                   {post.image && (
-                    <div className="relative aspect-[16/10] overflow-hidden">
+                    <div
+                      className={cn(
+                        "relative aspect-[16/10] overflow-hidden",
+                        widePost && "md:aspect-auto md:min-h-[20rem] md:w-1/2 md:flex-shrink-0"
+                      )}
+                    >
                       <img
                         src={resolveImage(post.image)}
                         alt={post.title}
                         loading="lazy"
-                        className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
+                        className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
                       />
                       <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-[#09090b]/75 px-3 py-1 text-xs font-medium text-slate-200 backdrop-blur">
                         {post.category}
                       </span>
                     </div>
                   )}
-                  <article className="flex flex-1 flex-col p-6">
+                  <article className={cn("flex flex-1 flex-col p-6", widePost && "md:justify-center md:p-10")}>
                     <div className="mb-4 flex flex-wrap gap-3 text-xs text-slate-400">
                       <span className="inline-flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5" />
@@ -212,10 +228,20 @@ const Blog = () => {
                         {post.readTime}
                       </span>
                     </div>
-                    <h2 className="text-lg font-semibold leading-7 text-white">
+                    <h2
+                      className={cn(
+                        "text-lg font-semibold leading-7 text-white",
+                        widePost && "md:font-display md:text-3xl md:font-bold md:leading-tight md:tracking-tight"
+                      )}
+                    >
                       {post.title}
                     </h2>
-                    <p className="mt-3 flex-1 text-sm leading-6 text-slate-300">
+                    <p
+                      className={cn(
+                        "mt-3 flex-1 text-sm leading-6 text-slate-300",
+                        widePost && "md:flex-none md:text-base md:leading-7"
+                      )}
+                    >
                       {post.excerpt}
                     </p>
                     <span className="mt-5 text-sm font-medium text-violet-300">

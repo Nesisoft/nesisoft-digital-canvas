@@ -12,6 +12,8 @@ import { fetchProject } from "@/lib/api";
 import { useProjects } from "@/hooks/useProjects";
 import { projectPath } from "@/data/projects";
 import { NdaBadge } from "@/components/ProjectCard";
+import { balancedColumns, fitGrid } from "@/lib/fitGrid";
+import { cn } from "@/lib/utils";
 
 const statusClass = {
   Completed: "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
@@ -88,7 +90,13 @@ const ProjectDetails = () => {
   // Platforms have product pages of their own.
   if (project.type === "Internal platform") return <Navigate to={projectPath(project)} replace />;
 
-  const relatedProjects = allProjects.filter((item) => item.slug !== project.slug);
+  const related = allProjects.filter((item) => item.slug !== project.slug).slice(0, 3);
+  const gallery = (project.gallery ?? []).filter(Boolean);
+  // Each list is edited in /admin, so its grid is sized to what it holds
+  // (src/lib/fitGrid.ts); a section with nothing in it is left out.
+  const featureGrid = fitGrid(project.features.length, { sm: 2 }, "fill");
+  const galleryGrid = fitGrid(gallery.length, { md: balancedColumns(gallery.length, 3, 2) });
+  const relatedGrid = fitGrid(related.length, { md: 3 });
   // The one-line summary plus who built it fits a search snippet (~160 chars)
   // where the full description usually runs over. Projects are edited in
   // /admin, so fall back when either field was saved empty.
@@ -172,27 +180,29 @@ const ProjectDetails = () => {
           </div>
         </Section>
 
-        <Section>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
-            <SectionHeading
-              align="left"
-              eyebrow="Product"
-              title="What the platform does"
-              description="The experience is broken into clear, useful capabilities instead of a vague portfolio description."
-            />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {project.features.map((feature) => (
-                <div
-                  key={feature}
-                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
-                >
-                  <CheckCircle2 className="mb-4 h-5 w-5 text-gold-400" />
-                  <p className="font-medium text-white">{feature}</p>
-                </div>
-              ))}
+        {project.features.length > 0 && (
+          <Section>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+              <SectionHeading
+                align="left"
+                eyebrow="Product"
+                title="What the platform does"
+                description="The experience is broken into clear, useful capabilities instead of a vague portfolio description."
+              />
+              <div className={cn("grid gap-4", featureGrid.columns)}>
+                {project.features.map((feature, i) => (
+                  <div
+                    key={feature}
+                    className={cn("rounded-2xl border border-white/10 bg-white/[0.03] p-5", featureGrid.item(i))}
+                  >
+                    <CheckCircle2 className="mb-4 h-5 w-5 text-gold-400" />
+                    <p className="font-medium text-white">{feature}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        </Section>
+          </Section>
+        )}
 
         <Section className="border-y border-white/10 bg-white/[0.025]">
           <SectionHeading
@@ -220,49 +230,56 @@ const ProjectDetails = () => {
           </div>
         </Section>
 
-        <Section>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+        {project.technologies.length > 0 && (
+          <Section>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+              <SectionHeading
+                align="left"
+                eyebrow="Stack"
+                title="Technology used"
+                description="Tools selected for speed, maintainability, and the needs of the product."
+              />
+              <div className="flex flex-wrap content-start gap-3">
+                {project.technologies.map((tech) => (
+                  <span
+                    key={tech}
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </Section>
+        )}
+
+        {gallery.length > 0 && (
+          <Section className="pt-0">
             <SectionHeading
               align="left"
-              eyebrow="Stack"
-              title="Technology used"
-              description="Tools selected for speed, maintainability, and the needs of the product."
+              eyebrow="Visuals"
+              title="Project gallery"
             />
-            <div className="flex flex-wrap content-start gap-3">
-              {project.technologies.map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300"
+            <div className={cn("mt-8 grid gap-4", galleryGrid.columns, gallery.length === 1 && "mx-auto max-w-4xl")}>
+              {gallery.map((image, index) => (
+                <div
+                  key={image}
+                  className={cn("overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]", galleryGrid.item(index))}
                 >
-                  {tech}
-                </span>
+                  <img
+                    src={image}
+                    alt={`${project.name} visual ${index + 1}`}
+                    loading="lazy"
+                    className={cn(
+                      "w-full object-cover opacity-90 transition-transform duration-500 hover:scale-105",
+                      gallery.length === 1 ? "h-72 md:h-[28rem]" : "h-64"
+                    )}
+                  />
+                </div>
               ))}
             </div>
-          </div>
-        </Section>
-
-        <Section className="pt-0">
-          <SectionHeading
-            align="left"
-            eyebrow="Visuals"
-            title="Project gallery"
-          />
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {project.gallery.map((image, index) => (
-              <div
-                key={image}
-                className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]"
-              >
-                <img
-                  src={image}
-                  alt={`${project.name} visual ${index + 1}`}
-                  loading="lazy"
-                  className="h-64 w-full object-cover opacity-90 transition-transform duration-500 hover:scale-105"
-                />
-              </div>
-            ))}
-          </div>
-        </Section>
+          </Section>
+        )}
 
         <Section className="pt-0">
           <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-8 md:p-10">
@@ -286,28 +303,33 @@ const ProjectDetails = () => {
           </div>
         </Section>
 
-        <Section className="pt-0">
-          <SectionHeading
-            align="left"
-            eyebrow="More work"
-            title="Related projects"
-          />
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {relatedProjects.slice(0, 3).map((item) => (
-              <Link
-                key={item.slug}
-                to={projectPath(item)}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition-colors hover:border-violet-500/30 hover:bg-white/[0.055]"
-              >
-                <p className="text-sm text-violet-300">{item.category}</p>
-                <h3 className="mt-2 font-semibold text-white">{item.name}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-300">
-                  {item.description}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </Section>
+        {related.length > 0 && (
+          <Section className="pt-0">
+            <SectionHeading
+              align="left"
+              eyebrow="More work"
+              title="Related projects"
+            />
+            <div className={cn("mt-8 grid gap-4", relatedGrid.columns)}>
+              {related.map((item, i) => (
+                <Link
+                  key={item.slug}
+                  to={projectPath(item)}
+                  className={cn(
+                    "rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition-colors hover:border-violet-500/30 hover:bg-white/[0.055]",
+                    relatedGrid.item(i)
+                  )}
+                >
+                  <p className="text-sm text-violet-300">{item.category}</p>
+                  <h3 className="mt-2 font-semibold text-white">{item.name}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-300">
+                    {item.description}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </Section>
+        )}
 
         <Footer />
       </PageShell>

@@ -1,17 +1,22 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Briefcase, Lock } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Seo, breadcrumbsJsonLd } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
-import { PageHeader, PageShell } from "@/components/ui/page-shell";
+import { EmptyState, PageHeader, PageShell } from "@/components/ui/page-shell";
 import { Section } from "@/components/ui/section";
 import { ProjectCard } from "@/components/ProjectCard";
 import { useProjects } from "@/hooks/useProjects";
+import { fitGrid } from "@/lib/fitGrid";
+import { cn } from "@/lib/utils";
 
 /** /projects: every client project, each linking to its case study. */
 const ClientProjects = () => {
   const projects = useProjects().filter((p) => p.type === "Client work");
+  // Sized to what's published: one lies sideways across the row, two share
+  // it, and a short last row is centred.
+  const grid = fitGrid(projects.length, { md: 2, lg: 3 });
 
   return (
     <>
@@ -31,19 +36,31 @@ const ClientProjects = () => {
           description="Web, mobile and custom software for businesses across Africa. Open any project for the challenge, our approach and the result."
         />
         <Section className="pt-0">
-          <div className="mb-8 flex items-start gap-3 border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300 md:items-center">
-            <Lock aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet-300 md:mt-0" />
-            <p>
-              <span className="font-medium text-white">We keep to NDAs.</span> Projects marked{" "}
-              <span className="font-medium text-white">Under NDA</span> leave out the client's name and
-              anything that would identify them. Yours would get the same care.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {projects.map((project) => (
-              <ProjectCard key={project.slug} project={project} heading="h2" />
-            ))}
-          </div>
+          {projects.length > 0 && (
+            <div className="mb-8 flex items-start gap-3 border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300 md:items-center">
+              <Lock aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-violet-300 md:mt-0" />
+              <p>
+                <span className="font-medium text-white">We keep to NDAs.</span> Projects marked{" "}
+                <span className="font-medium text-white">Under NDA</span> leave out the client's name and
+                anything that would identify them. Yours would get the same care.
+              </p>
+            </div>
+          )}
+          {projects.length === 0 ? (
+            <EmptyState
+              title="Case studies are on the way"
+              description="We're writing up recent client work. Tell us what you're building and we'll share examples like it."
+              icon={<Briefcase className="h-5 w-5" />}
+            />
+          ) : projects.length === 1 ? (
+            <ProjectCard project={projects[0]} heading="h2" layout="wide" />
+          ) : (
+            <div className={cn("grid gap-6", grid.columns)}>
+              {projects.map((project, i) => (
+                <ProjectCard key={project.slug} project={project} heading="h2" className={grid.item(i)} />
+              ))}
+            </div>
+          )}
           <div className="mt-12 flex flex-col items-start gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-slate-300">
               Looking for our own products?{" "}
