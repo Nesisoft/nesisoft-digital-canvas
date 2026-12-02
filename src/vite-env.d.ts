@@ -21,9 +21,18 @@ declare module "virtual:blog-index" {
 
 /**
  * The saved price list as the live site served it when this build ran, or
- * null (scripts/estimator-snapshot-plugin.ts).
+ * null (scripts/live-snapshot-plugin.ts).
  */
 declare module "virtual:estimator-snapshot" {
   const snapshot: import("@shared/estimator.js").EstimatorConfig | null;
+  export default snapshot;
+}
+
+/**
+ * The projects the live site published when this build ran, or null
+ * (scripts/live-snapshot-plugin.ts).
+ */
+declare module "virtual:projects-snapshot" {
+  const snapshot: import("@/data/projects").Project[] | null;
   export default snapshot;
 }

@@ -5,7 +5,7 @@ import { DEFAULT_ESTIMATOR, type EstimatorConfig } from "@shared/estimator.js";
 
 /**
  * Until the live list arrives: the saved prices as they were when the site
- * was built (scripts/estimator-snapshot-plugin.ts), or the starting prices
+ * was built (scripts/live-snapshot-plugin.ts), or the starting prices
  * in shared/estimator.js if the build couldn't read them. Prerendered pages
  * are rendered with this too, so they hydrate without a mismatch.
  */
