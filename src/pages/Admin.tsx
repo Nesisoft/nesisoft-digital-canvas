@@ -509,6 +509,23 @@ function AccountView({ user }: { user: AdminUser }) {
 }
 
 /* ---------------- Posts ---------------- */
+/**
+ * The toast after saving or deleting a post or project, saying when the public
+ * site catches up: its prerendered pages, sitemap and feed follow only once
+ * it's rebuilt (server/src/siteRebuild.js).
+ */
+function announceSaved(done: string, rebuild: SiteRebuild | undefined) {
+  if (rebuild === "started") {
+    toast.success(`${done}. The public site updates in a couple of minutes.`);
+  } else if (rebuild === "failed") {
+    toast.warning(`${done}, but the site couldn't be rebuilt.`, {
+      description: "Pages load the change as they open; their first view catches up at the next deploy.",
+    });
+  } else {
+    toast.success(done);
+  }
+}
+
 function PostsPanel(props: PanelProps & { canDelete: boolean }) {
   const qc = useQueryClient();
   const { data: posts = [] } = useQuery({ queryKey: ["admin", "posts"], queryFn: listPosts });
@@ -524,7 +541,7 @@ function PostsPanel(props: PanelProps & { canDelete: boolean }) {
       props.selectedId ? updatePost(props.selectedId, payload) : createPost(payload),
     onSuccess: (saved) => {
       invalidate();
-      toast.success(props.selectedId ? "Post saved" : "Post created");
+      announceSaved(props.selectedId ? "Post saved" : "Post created", saved.siteRebuild);
       props.onAfterSave(saved._id);
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Save failed"),
@@ -532,9 +549,9 @@ function PostsPanel(props: PanelProps & { canDelete: boolean }) {
 
   const remove = useMutation({
     mutationFn: () => deletePost(props.selectedId!),
-    onSuccess: () => {
+    onSuccess: (result) => {
       invalidate();
-      toast.success("Post deleted");
+      announceSaved("Post deleted", result.siteRebuild);
       props.onAfterDelete();
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Delete failed"),
@@ -651,23 +668,6 @@ function TeamPanel(props: PanelProps) {
 }
 
 /* ---------------- Projects ---------------- */
-/**
- * The toast after saving or deleting a project, saying when the public site
- * catches up: its prerendered pages and sitemap follow only once it's rebuilt
- * (server/src/siteRebuild.js).
- */
-function announceSaved(done: string, rebuild: SiteRebuild | undefined) {
-  if (rebuild === "started") {
-    toast.success(`${done}. The public site updates in a couple of minutes.`);
-  } else if (rebuild === "failed") {
-    toast.warning(`${done}, but the site couldn't be rebuilt.`, {
-      description: "Pages load the change as they open; their first view catches up at the next deploy.",
-    });
-  } else {
-    toast.success(done);
-  }
-}
-
 function ProjectsPanel(props: PanelProps) {
   const qc = useQueryClient();
   const { data: projects = [] } = useQuery({

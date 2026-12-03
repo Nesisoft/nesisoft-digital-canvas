@@ -13,6 +13,7 @@ import { formatPostDate, getPostBySlug } from "@/lib/blog";
 import { fetchPost, resolveImage } from "@/lib/api";
 import { useEstimator } from "@/hooks/useEstimator";
 import { fillPrices } from "@shared/price-tokens.js";
+import { mayUseBundledPost } from "@/lib/builtPosts";
 
 /**
  * Links to the site's own pages open in the app, without a full page load,
@@ -37,8 +38,10 @@ const BlogDetails = () => {
   const { postId } = useParams();
   // A bundled Markdown post with this slug renders instantly (as placeholder
   // data, so isLoading stays false) and stays up if the API can't serve it;
-  // the API's version replaces it once it arrives.
-  const bundledPost = getPostBySlug(postId);
+  // the API's version replaces it once it arrives. Not for a post the build
+  // knows isn't published (src/lib/builtPosts.ts). A prerendered page brings
+  // its post's data with it (src/main.tsx), which wins over both.
+  const bundledPost = mayUseBundledPost(postId) ? getPostBySlug(postId) : undefined;
   const { data: blogPost = bundledPost, isLoading } = useQuery({
     queryKey: ["post", postId],
     queryFn: () => fetchPost(postId!),

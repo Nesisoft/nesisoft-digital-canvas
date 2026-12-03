@@ -149,20 +149,27 @@ export async function uploadImage(file: File): Promise<{ id: string; url: string
 
 // --- posts ---
 export const listPosts = () => request<AdminPost[]>("/api/admin/posts");
-export const createPost = (body: Partial<AdminPost>) =>
-  request<AdminPost>("/api/admin/posts", { method: "POST", body: JSON.stringify(body) });
-export const updatePost = (id: string, body: Partial<AdminPost>) =>
-  request<AdminPost>(`/api/admin/posts/${id}`, { method: "PUT", body: JSON.stringify(body) });
-export const deletePost = (id: string) =>
-  request<{ ok: true }>(`/api/admin/posts/${id}`, { method: "DELETE" });
-
-// --- projects ---
 /**
- * Whether saving rebuilt the public site (server/src/siteRebuild.js): its
- * prerendered pages show a project only once it's rebuilt.
+ * Whether saving a post or project rebuilt the public site
+ * (server/src/siteRebuild.js): its prerendered pages, sitemap and feed follow
+ * a change only once it's rebuilt.
  */
 export type SiteRebuild = "started" | "failed" | "off" | "not-needed";
 
+export const createPost = (body: Partial<AdminPost>) =>
+  request<AdminPost & { siteRebuild?: SiteRebuild }>("/api/admin/posts", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+export const updatePost = (id: string, body: Partial<AdminPost>) =>
+  request<AdminPost & { siteRebuild?: SiteRebuild }>(`/api/admin/posts/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+export const deletePost = (id: string) =>
+  request<{ ok: true; siteRebuild?: SiteRebuild }>(`/api/admin/posts/${id}`, { method: "DELETE" });
+
+// --- projects ---
 export const listProjects = () => request<AdminProject[]>("/api/admin/projects");
 export const createProject = (body: Partial<AdminProject>) =>
   request<AdminProject & { siteRebuild?: SiteRebuild }>("/api/admin/projects", {

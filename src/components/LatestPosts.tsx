@@ -5,6 +5,7 @@ import { Section, SectionHeading } from "@/components/ui/section";
 import { fetchPostSummaries, resolveImage, type BlogIndexEntry } from "@/lib/api";
 import { formatPostDate } from "@/lib/postDate";
 import { fitGrid } from "@/lib/fitGrid";
+import { builtPosts } from "@/lib/builtPosts";
 import { cn } from "@/lib/utils";
 
 const SHOWN = 3;
@@ -16,10 +17,13 @@ const SHOWN = 3;
  * so posts written or unpublished in /admin show as they are.
  */
 const LatestPosts = () => {
-  const { data: posts = bundledPosts } = useQuery<BlogIndexEntry[]>({
+  // The posts published when the site was built, or the Markdown files' list
+  // when the build couldn't tell.
+  const builtIn: BlogIndexEntry[] = builtPosts ?? bundledPosts;
+  const { data: posts = builtIn } = useQuery<BlogIndexEntry[]>({
     queryKey: ["posts", "summary"],
     queryFn: fetchPostSummaries,
-    placeholderData: bundledPosts,
+    placeholderData: builtIn,
   });
   const latest = posts.slice(0, SHOWN);
   if (latest.length === 0) return null;

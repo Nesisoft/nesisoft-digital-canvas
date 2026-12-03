@@ -36,3 +36,12 @@ declare module "virtual:projects-snapshot" {
   const snapshot: import("@/data/projects").Project[] | null;
   export default snapshot;
 }
+
+/**
+ * The blog posts the live site published when this build ran, without their
+ * text, or null (scripts/live-snapshot-plugin.ts; src/lib/builtPosts.ts).
+ */
+declare module "virtual:posts-snapshot" {
+  const snapshot: import("@/lib/api").PostSummary[] | null;
+  export default snapshot;
+}

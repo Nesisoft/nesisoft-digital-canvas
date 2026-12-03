@@ -1,6 +1,7 @@
 import { Writable } from "node:stream";
 import type { ReactNode } from "react";
 import { renderToPipeableStream } from "react-dom/server";
+import { dehydrate, hashKey, type QueryKey } from "@tanstack/react-query";
 import { StaticRouter } from "react-router-dom";
 import App from "./App";
 import { createQueryClient } from "./lib/queryClient";
@@ -11,10 +12,19 @@ import { SeoHeadCollector, seoHeadToHtml, type SeoHead } from "./lib/seo-head";
  * scripts/prerender-plugin.ts, never shipped to the browser. Renders one URL
  * with the same <App> tree main.tsx hydrates, and returns the markup for
  * #root plus the page's <head> tags.
+ *
+ * `seeds` are query data to render with (a blog post as the live site will
+ * serve it); they come back as `state`, JSON for the page to carry, so
+ * main.tsx starts from the same data and hydrates the same markup.
  */
-export async function render(url: string): Promise<{ html: string; head: string }> {
+export async function render(
+  url: string,
+  seeds: [QueryKey, unknown][] = []
+): Promise<{ html: string; head: string; state: string | null }> {
   let head: SeoHead | undefined;
   const queryClient = createQueryClient();
+  for (const [key, data] of seeds) queryClient.setQueryData(key, data);
+  const seeded = new Set(seeds.map(([key]) => hashKey(key)));
   const Router = ({ children }: { children?: ReactNode }) => (
     <StaticRouter location={url}>{children}</StaticRouter>
   );
@@ -26,7 +36,10 @@ export async function render(url: string): Promise<{ html: string; head: string 
       </SeoHeadCollector.Provider>
     );
     if (!head) throw new Error(`${url} rendered no <Seo>, so its page would have no title`);
-    return { html, head: seoHeadToHtml(head) };
+    const state = seeds.length
+      ? dehydrate(queryClient, { shouldDehydrateQuery: (query) => seeded.has(query.queryHash) })
+      : null;
+    return { html, head: seoHeadToHtml(head), state: state && scriptSafeJson(state) };
   } finally {
     // Nothing fetches on the server, but queries still schedule their cache
     // timers — clear them so the build exits as soon as it's done.
@@ -65,4 +78,13 @@ function renderComplete(element: ReactNode): Promise<string> {
       onError: reject,
     });
   });
+}
+
+/**
+ * JSON that can sit inside a <script> element: "<" is escaped, so text in a
+ * post (say "</script>") can't end the element early. JSON.parse reads it back
+ * unchanged.
+ */
+function scriptSafeJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }

@@ -1,16 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { PublishedProject } from "./live-snapshot-plugin";
+import type { LivePost, PublishedProject } from "./live-snapshot-plugin";
 
 /**
  * The site's public pages, read from the same content sources the app renders:
- * Markdown posts in src/content/blog, the slugs in src/data/services.ts, and
- * the projects the live site publishes (`projects`, from
- * live-snapshot-plugin.ts), or src/data/projects.ts when it couldn't be read.
+ * the slugs in src/data/services.ts, the projects the live site publishes
+ * (`published`), and the blog posts it will publish (`posts`), both from
+ * live-snapshot-plugin.ts; or, when those couldn't be read, src/data/projects.ts
+ * and the Markdown posts in src/content/blog.
  * The sitemap (seo-plugin.ts) and the prerender (prerender-plugin.ts) are both
  * built from this one list, so a new post or service shows up in both at the
- * next build, and a project drafted in /admin leaves both. /admin and /studio
- * are deliberately absent.
+ * next build, and a project or post unpublished in /admin leaves both. /admin
+ * and /studio are deliberately absent.
  */
 export interface SiteRoute {
   path: string;
@@ -21,8 +22,12 @@ export interface SiteRoute {
   noindex?: boolean;
 }
 
-export function getSiteRoutes(root: string, published?: PublishedProject[] | null): SiteRoute[] {
-  const blogPosts = readBlogPosts(path.join(root, "src", "content", "blog"));
+export function getSiteRoutes(
+  root: string,
+  published?: PublishedProject[] | null,
+  posts?: Pick<LivePost, "slug" | "date">[] | null
+): SiteRoute[] {
+  const blogPosts = posts ?? readBlogPosts(path.join(root, "src", "content", "blog"));
   const serviceSlugs = extractSlugs(path.join(root, "src", "data", "services.ts"));
   const industrySlugs = extractSlugs(path.join(root, "src", "data", "industries.ts"));
   const projects = published ?? extractProjects(path.join(root, "src", "data", "projects.ts"));

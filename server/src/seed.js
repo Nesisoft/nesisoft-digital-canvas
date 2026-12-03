@@ -1,9 +1,17 @@
 import "./env.js";
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import {
+  BLOG_DIR,
+  LEFT_TO_ADMIN,
+  POST_FIELDS,
+  blogFiles,
+  bundledPostAction,
+  postHash,
+  readBundledPost,
+} from "./bundledPosts.js";
 import { closePool, query, withClient } from "./db.js";
 import { MIGRATION_LOCK_ID, runMigrations } from "./migrate.js";
 import { DEFAULT_CONTENT } from "./models/content.js";
@@ -27,67 +35,11 @@ import { ensureBucket } from "./storage.js";
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const BLOG_DIR = path.join(__dirname, "..", "..", "src", "content", "blog");
 const PROJECTS_TS = path.join(__dirname, "..", "..", "src", "data", "projects.ts");
 
-function parseFrontmatter(raw) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw);
-  if (!match) return { data: {}, body: raw };
-  const data = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const idx = line.indexOf(":");
-    if (idx === -1) continue;
-    const key = line.slice(0, idx).trim();
-    let value = line.slice(idx + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    if (key) data[key] = value;
-  }
-  return { data, body: raw.slice(match[0].length) };
-}
-
-const blogFiles = () => fs.readdirSync(BLOG_DIR).filter((f) => f.endsWith(".md"));
-const md5 = (text) => createHash("md5").update(text).digest("hex");
-
-// The fields a Markdown post sets, in a fixed order (see postHash).
-const POST_FIELDS = ["title", "excerpt", "content", "image", "category", "author", "date"];
-
-/** One Markdown post: its slug, the hash of the file, and its column values. */
-function readBundledPost(file) {
-  const raw = fs.readFileSync(path.join(BLOG_DIR, file), "utf8");
-  const { data, body } = parseFrontmatter(raw);
-  const slug = file.replace(/\.md$/, "");
-  return {
-    slug,
-    fileHash: md5(raw),
-    values: {
-      title: data.title || slug,
-      excerpt: data.excerpt || "",
-      content: body.trim(),
-      image: data.image || "",
-      category: data.category || "Uncategorized",
-      author: data.author || "Nesisoft Team",
-      date: data.date ? new Date(data.date) : new Date(),
-    },
-  };
-}
-
-/**
- * A fingerprint of a post's content: a blog_posts row, or a file's values.
- * Recorded when a file is copied in, to tell later whether /admin has changed
- * the post since. Migration 010 stores some, so keep the recipe as it is.
- */
-export function postHash(post) {
-  return md5(
-    JSON.stringify(
-      POST_FIELDS.map((field) => (field === "date" ? new Date(post.date).toISOString() : post[field]))
-    )
-  );
-}
+// The Markdown posts' helpers (reading, fingerprints, what a deploy does with
+// each) live in bundledPosts.js, which the build shares.
+export { postHash };
 
 /** Adds one post unless its slug is taken; the new row, or null. */
 async function insertPost(q, post) {
@@ -241,41 +193,30 @@ const recordSync = (q, slug, fileHash, postHashValue) =>
     [slug, fileHash, postHashValue]
   );
 
-// post_hash for a post that's left to /admin: no real fingerprint matches it.
-const LEFT_TO_ADMIN = "";
-
 /**
  * Brings one bundled post into the database; what happened ("added",
  * "updated" or "left"), or null when there was nothing to do. `tracked` is
  * its bundled_posts row, if it has one (migration 010 explains the columns).
+ * What to do is bundledPostAction's call (bundledPosts.js), which the build
+ * uses too, to prerender what this leaves published.
  */
 async function syncPost(q, post, tracked) {
-  if (tracked?.post_hash === LEFT_TO_ADMIN) return null;
-  if (tracked?.post_hash && tracked.file_hash === post.fileHash) return null; // the file hasn't changed
-
   const { rows } = await q("select * from blog_posts where slug = $1", [post.slug]);
   const row = rows[0];
-  if (!row) {
-    // Copied in before and deleted in /admin since: it stays deleted.
-    if (tracked) {
-      await recordSync(q, post.slug, post.fileHash, LEFT_TO_ADMIN);
-      return "left";
-    }
+  const action = bundledPostAction(post, tracked, row);
+  if (action === "left-already" || action === "unchanged") return null;
+  if (action === "deleted-in-admin" || action === "edited-in-admin") {
+    // It stays as /admin left it: deleted, or as edited there.
+    await recordSync(q, post.slug, post.fileHash, LEFT_TO_ADMIN);
+    return "left";
+  }
+  if (action === "add") {
     const added = await insertPost(q, post);
     await recordSync(q, post.slug, post.fileHash, postHash(added));
     return "added";
   }
 
-  // Is the post still as it was copied in? With a recorded fingerprint,
-  // compare with it; without one (a slug the database had before it was
-  // tracked), go by whether it has ever been saved in /admin.
-  const untouched = tracked?.post_hash
-    ? postHash(row) === tracked.post_hash
-    : row.updated_at.getTime() === row.created_at.getTime();
-  if (!untouched) {
-    await recordSync(q, post.slug, post.fileHash, LEFT_TO_ADMIN);
-    return "left";
-  }
+  // follow-file: the database takes the file's version.
   if (postHash(row) === postHash(post.values)) {
     await recordSync(q, post.slug, post.fileHash, postHash(row));
     return null;

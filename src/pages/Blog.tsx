@@ -14,6 +14,7 @@ import { fetchPostSummaries, resolveImage, type PostSummary } from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { WEB3FORMS_KEY, submitToWeb3Forms } from "@/lib/web3forms";
 import { fitGrid } from "@/lib/fitGrid";
+import { builtPosts } from "@/lib/builtPosts";
 import { cn } from "@/lib/utils";
 
 const Blog = () => {
@@ -23,10 +24,11 @@ const Blog = () => {
   const [subscribing, setSubscribing] = useState(false);
 
 
-  // The bundled Markdown posts render instantly and stand in whenever the API
-  // can't serve the list; a successful API response (managed in /admin) wins.
-  // Without bundled posts, the skeleton and error state below still apply.
-  const bundledPosts = getAllPosts();
+  // The posts published when the site was built (or, when the build couldn't
+  // tell, the bundled Markdown posts) render instantly and stand in whenever
+  // the API can't serve the list; a successful API response (managed in
+  // /admin) wins. With neither, the skeleton and error state below apply.
+  const bundledPosts: PostSummary[] = builtPosts ?? getAllPosts();
   const { data: blogPosts = bundledPosts, isLoading, isError, refetch, isFetching } = useQuery<PostSummary[]>({
     queryKey: ["posts", "summary"],
     queryFn: fetchPostSummaries,
