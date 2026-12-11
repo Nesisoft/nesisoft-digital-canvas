@@ -492,7 +492,11 @@ router.delete("/team/:id", async (req, res) => {
 });
 
 // --- Projects CRUD ---
-const PROJECT_ARRAY_FIELDS = ["gallery", "technologies", "features"];
+const PROJECT_ARRAY_FIELDS = ["gallery", "technologies", "features", "services", "challenges"];
+
+// Case-study text fields (client work) that can be cleared, unlike the older
+// case-study text: an empty string means "none". Field: max length.
+const PROJECT_OPTIONAL_TEXT = { client: 120, country: 80, year: 40, about: 4000 };
 
 // Product-page fields (internal platforms). These can be cleared: an empty
 // string means "none", unlike the case-study text fields.
@@ -502,13 +506,36 @@ const PROJECT_ITEM_SPECS = {
   audiences: { max: 4, keys: { role: 40, title: 80, description: 300, points: [8, 200] } },
   steps: { max: 6, keys: { title: 80, description: 300 } },
   faqs: { max: 12, keys: { question: 200, answer: 1500 } },
+  // Case study (client work).
+  goals: { max: 6, keys: { title: 120, description: 600 } },
+  process: { max: 6, keys: { title: 80, description: 600 } },
+  modules: { max: 8, keys: { title: 120, description: 2000, images: [6, 500] } },
+  stack: { max: 8, keys: { group: 60, items: [20, 60] } },
+  results: { max: 6, keys: { metric: 40, title: 120, description: 600 } },
+  testimonials: { max: 2, keys: { quote: 1500, name: 80, role: 120, company: 120, link: 500 } },
 };
 
-/** A link: https:// (or, for the logo, a file on this site), or "" for none. */
-function toLink(field, value) {
+/**
+ * Links inside list items, checked like the other links: a module's
+ * screenshots (https://, or a file on this site) and a testimonial's source
+ * (https://, e.g. the review on Clutch).
+ */
+function checkItemLinks(field, items) {
+  for (const item of items) {
+    if (field === "modules") item.images = item.images.map((image) => toLink("A screenshot", image, true));
+    if (field === "testimonials") item.link = toLink("The review link", item.link);
+  }
+  return items;
+}
+
+/**
+ * A link: https:// (or, for an image such as the logo, a file on this site),
+ * or "" for none.
+ */
+function toLink(field, value, allowSitePath = field === "logo") {
   const link = toText(field, value).trim();
   if (link.length > 500) throw badRequest(`${field} is too long`);
-  const ok = !link || /^https?:\/\/\S+$/i.test(link) || (field === "logo" && /^\/[^/]/.test(link));
+  const ok = !link || /^https?:\/\/\S+$/i.test(link) || (allowSitePath && /^\/[^/]/.test(link));
   if (!ok) throw badRequest(`${field} must be a link starting with https://`);
   return link;
 }
@@ -554,8 +581,12 @@ function buildProjectValues(body) {
     if (value === undefined || value === null) continue;
     if (PROJECT_ARRAY_FIELDS.includes(field)) values[column] = toArray(field, value);
     else if (PROJECT_ITEM_SPECS[field]) {
-      values[column] = JSON.stringify(toItems(field, value, PROJECT_ITEM_SPECS[field]));
+      values[column] = JSON.stringify(checkItemLinks(field, toItems(field, value, PROJECT_ITEM_SPECS[field])));
     } else if (PROJECT_LINK_FIELDS.includes(field)) values[column] = toLink(field, value);
+    else if (PROJECT_OPTIONAL_TEXT[field]) {
+      values[column] = toText(field, value).trim();
+      if (values[column].length > PROJECT_OPTIONAL_TEXT[field]) throw badRequest(`${field} is too long`);
+    }
     else if (field === "tagline") {
       values[column] = toText(field, value).trim();
       if (values[column].length > 160) throw badRequest("The tagline is too long");

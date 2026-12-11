@@ -17,6 +17,41 @@ export interface Faq {
   answer: string;
 }
 
+/** A case study's goal, or one stage of how we worked. */
+export interface TitledText {
+  title: string;
+  description: string;
+}
+
+/** A part of what we built, with its own screenshots. */
+export interface Module {
+  title: string;
+  description: string;
+  images: string[];
+}
+
+/** One group of the technology used, e.g. Mobile: React Native, Expo. */
+export interface StackGroup {
+  group: string;
+  items: string[];
+}
+
+/** One result, with its figure when there is one ("40%", "3×", "2 weeks"). */
+export interface CaseResult {
+  metric: string;
+  title: string;
+  description: string;
+}
+
+export interface Testimonial {
+  quote: string;
+  name: string;
+  role: string;
+  company: string;
+  /** Where the review is published (Clutch, Google), if anywhere. */
+  link: string;
+}
+
 export interface Project {
   slug: string;
   name: string;
@@ -46,6 +81,29 @@ export interface Project {
   audiences?: Audience[];
   steps?: Step[];
   faqs?: Faq[];
+  // Case study (/projects/<slug>), for client work. Every part is optional
+  // and left off the page when empty.
+  /** The client's name. Never sent for work under NDA. */
+  client?: string;
+  country?: string;
+  /** When it started or launched, e.g. "2025". */
+  year?: string;
+  /** What we did: UI/UX design, Mobile app, … */
+  services?: string[];
+  /** Who the client is and what they needed. */
+  about?: string;
+  /** The business problems, one each (introduced by `challenge`). */
+  challenges?: string[];
+  goals?: TitledText[];
+  /** How we worked, in order. */
+  process?: TitledText[];
+  /** What we built, part by part (introduced by `solution`). */
+  modules?: Module[];
+  /** The technology, grouped (`technologies` is the flat list). */
+  stack?: StackGroup[];
+  /** Results with figures (summed up by `result`). */
+  results?: CaseResult[];
+  testimonials?: Testimonial[];
 }
 
 export const projects: Project[] = [

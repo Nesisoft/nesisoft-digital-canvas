@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Lock } from "lucide-react";
+import { ArrowUpRight, Lock, MapPin } from "lucide-react";
 import { resolveImage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { projectPath, type Project } from "@/data/projects";
@@ -76,6 +76,12 @@ export function ProjectCard({
           >
             {project.name}
           </Heading>
+          {project.type === "Client work" && project.country?.trim() && (
+            <p className={cn("mb-2 flex items-center gap-1.5 text-sm text-slate-400", wide && "md:mb-3")}>
+              <MapPin aria-hidden className="h-3.5 w-3.5" />
+              {project.country}
+            </p>
+          )}
           {wide && project.tagline && (
             <p className="mb-3 hidden text-lg font-medium text-violet-200 md:block">{project.tagline}</p>
           )}
