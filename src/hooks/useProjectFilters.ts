@@ -43,14 +43,18 @@ function options(projects: Project[], key: FilterKey): string[] {
   return useful.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
 }
 
-/** Filters help once there are a few projects to choose between. */
+/** By default, filters wait until there are a few projects to choose between. */
 const MIN_PROJECTS_TO_FILTER = 4;
 
-/** The filters for a list and the projects they leave. */
-export function useProjectFilters(projects: Project[]) {
+/**
+ * The filters for a list and the projects they leave. `minProjects` lowers
+ * the threshold: at 2, a filter appears whenever it can narrow the list (a
+ * choice every project shares is never offered, so it can't be a dead end).
+ */
+export function useProjectFilters(projects: Project[], { minProjects = MIN_PROJECTS_TO_FILTER } = {}) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const groups = (Object.keys(FILTER_LABELS) as FilterKey[])
-    .map((key) => ({ key, choices: projects.length >= MIN_PROJECTS_TO_FILTER ? options(projects, key) : [] }))
+    .map((key) => ({ key, choices: projects.length >= Math.max(2, minProjects) ? options(projects, key) : [] }))
     .filter((group) => group.choices.length > 0);
   const filtering = groups.some((g) => filters[g.key]);
   const shown = projects.filter((p) =>

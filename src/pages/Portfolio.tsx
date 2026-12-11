@@ -38,7 +38,8 @@ const Portfolio = () => {
   // The switch only means something when there is some of each.
   const mixed = counts["Client work"] > 0 && counts["Internal platform"] > 0;
   const ofKind = kind === "all" ? everything : everything.filter((p) => p.type === kind);
-  const filters = useProjectFilters(ofKind);
+  // Filters whenever they can narrow the list, even a short one (three platforms).
+  const filters = useProjectFilters(ofKind, { minProjects: 2 });
   const projects = filters.shown;
   const grid = fitGrid(projects.length, { md: 2, lg: 3 });
   const anyNda = projects.some((p) => p.nda && p.type === "Client work");
