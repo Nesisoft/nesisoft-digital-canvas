@@ -189,7 +189,13 @@ scripts/
   put the brand's official SVG in that folder and add a line to the catalog.
 - **The homepage's Work section** shows up to 4 platforms and 3 client
   projects (in display order), linking to `/platforms` and `/projects` for
-  the rest.
+  the rest, and to the full portfolio.
+- **Portfolio.** `/portfolio` lists everything published, client projects and
+  our platforms, in the display order set in `/admin`. A switch narrows it to
+  one kind (shown only when there is some of each), each card says which kind
+  it is, and the same industry, service and technology filters as `/projects`
+  appear once there are four or more to choose between. The Work menu's
+  "All our work" link and the footer's Portfolio link go there.
 - **NDA.** A client project can be marked *Under NDA* in `/admin`
   (Projects → Non-disclosure agreement). It then shows an "Under NDA" badge
   on its card and a note on its case study that the client's name and

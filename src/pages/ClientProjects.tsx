@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Briefcase, Lock, SearchX } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -11,52 +10,14 @@ import { ProjectCard } from "@/components/ProjectCard";
 import { useProjects } from "@/hooks/useProjects";
 import { fitGrid } from "@/lib/fitGrid";
 import { cn } from "@/lib/utils";
-import type { Project } from "@/data/projects";
-import { techList } from "@/lib/techLogos";
-
-type FilterKey = "industry" | "service" | "technology";
-type Filters = Record<FilterKey, string>;
-const NO_FILTERS: Filters = { industry: "", service: "", technology: "" };
-
-/** What each project offers to filter on, read from what was entered in /admin. */
-const VALUES: Record<FilterKey, (p: Project) => string[]> = {
-  industry: (p) => [p.category],
-  service: (p) => p.services ?? [],
-  // Under the names the case study shows them by: "NodeJS" and "Node.js" are one choice.
-  technology: (p) => techList([...(p.technologies ?? []), ...(p.stack ?? []).flatMap((g) => g.items ?? [])]).map((t) => t.name),
-};
-const LABELS: Record<FilterKey, string> = { industry: "Industry", service: "Service", technology: "Technology" };
-
-const valuesOf = (p: Project, key: FilterKey) =>
-  Array.from(new Set(VALUES[key](p).map((v) => v?.trim()).filter(Boolean)));
-
-/**
- * The choices for one filter, most used first. A choice every project shares
- * narrows nothing, so it's left out, and a filter with fewer than two
- * choices isn't shown at all.
- */
-function options(projects: Project[], key: FilterKey): string[] {
-  const counts = new Map<string, number>();
-  for (const p of projects) for (const v of valuesOf(p, key)) counts.set(v, (counts.get(v) ?? 0) + 1);
-  const useful = [...counts].filter(([, n]) => n < projects.length);
-  if (useful.length < 2) return [];
-  return useful.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
-}
-
-/** Filters help once there are a few projects to choose between. */
-const MIN_PROJECTS_TO_FILTER = 4;
+import { ProjectFilterBar } from "@/components/ProjectFilters";
+import { useProjectFilters } from "@/hooks/useProjectFilters";
 
 /** /projects: every client project, each linking to its case study. */
 const ClientProjects = () => {
   const allProjects = useProjects().filter((p) => p.type === "Client work");
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const groups = (Object.keys(LABELS) as FilterKey[])
-    .map((key) => ({ key, choices: allProjects.length >= MIN_PROJECTS_TO_FILTER ? options(allProjects, key) : [] }))
-    .filter((group) => group.choices.length > 0);
-  const filtering = groups.some((g) => filters[g.key]);
-  const projects = allProjects.filter((p) =>
-    groups.every(({ key }) => !filters[key] || valuesOf(p, key).includes(filters[key]))
-  );
+  const filters = useProjectFilters(allProjects);
+  const projects = filters.shown;
   // Sized to what's shown: one lies sideways across the row, two share
   // it, and a short last row is centred.
   const grid = fitGrid(projects.length, { md: 2, lg: 3 });
@@ -89,41 +50,7 @@ const ClientProjects = () => {
               </p>
             </div>
           )}
-          {groups.length > 0 && (
-            <div className="mb-8 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
-                {groups.map(({ key, choices }) => (
-                  <label key={key} className="flex min-w-0 flex-col gap-1.5 md:w-56">
-                    <span className="text-xs font-medium uppercase tracking-wider text-slate-400">{LABELS[key]}</span>
-                    <select
-                      value={filters[key]}
-                      onChange={(event) => setFilters((f) => ({ ...f, [key]: event.target.value }))}
-                      className="h-11 w-full rounded-xl border border-white/10 bg-[#111114] px-3 text-sm text-white outline-none transition-colors focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/20"
-                    >
-                      <option value="">All</option>
-                      {choices.map((choice) => (
-                        <option key={choice} value={choice}>
-                          {choice}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-                <p className="text-sm text-slate-400 md:ml-auto md:pb-3" aria-live="polite">
-                  {filtering ? `${projects.length} of ${allProjects.length} projects` : `${allProjects.length} projects`}
-                  {filtering && (
-                    <button
-                      type="button"
-                      onClick={() => setFilters(NO_FILTERS)}
-                      className="ml-3 font-medium text-violet-300 hover:text-violet-200"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </p>
-              </div>
-            </div>
-          )}
+          <ProjectFilterBar state={filters} />
           {allProjects.length > 0 && projects.length === 0 ? (
             <EmptyState
               title="No projects match"
@@ -132,7 +59,7 @@ const ClientProjects = () => {
               action={
                 <Button
                   variant="outline"
-                  onClick={() => setFilters(NO_FILTERS)}
+                  onClick={filters.clear}
                   className="rounded-lg border-white/15 bg-white/[0.02] text-white hover:bg-white/[0.06] hover:text-white"
                 >
                   Clear filters

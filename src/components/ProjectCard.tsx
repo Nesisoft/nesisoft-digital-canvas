@@ -32,11 +32,14 @@ export function ProjectCard({
   className,
   heading: Heading = "h3",
   layout = "card",
+  showType = false,
 }: {
   project: Project;
   className?: string;
   heading?: "h2" | "h3" | "h4";
   layout?: "card" | "wide";
+  /** Say whether it's client work or our own platform, for a list that mixes them. */
+  showType?: boolean;
 }) {
   const wide = layout === "wide";
   return (
@@ -68,6 +71,11 @@ export function ProjectCard({
           {project.nda && project.type === "Client work" && <NdaBadge className="absolute right-3 top-3" />}
         </div>
         <div className={cn("flex flex-1 flex-col p-6", wide && "md:justify-center md:p-10")}>
+          {showType && (
+            <p className="mb-2 font-mono text-[0.7rem] font-medium uppercase tracking-[0.14em] text-gold-300">
+              {project.type === "Internal platform" ? "Our platform" : "Client project"}
+            </p>
+          )}
           <Heading
             className={cn(
               "mb-2 text-lg font-semibold text-white",

@@ -59,6 +59,8 @@ export function getSiteRoutes(
       priority: "0.7",
       changefreq: "monthly",
     })),
+    // Everything in one list: client projects and our platforms.
+    { path: "/portfolio", priority: "0.8", changefreq: "monthly" },
     // Platforms have product pages; /projects/<platform> redirects to them.
     { path: "/platforms", priority: "0.8", changefreq: "monthly" },
     ...platformSlugs.map((slug) => ({
