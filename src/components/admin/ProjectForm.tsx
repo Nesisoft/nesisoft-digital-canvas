@@ -8,6 +8,8 @@ import { ImageField } from "./ImageField";
 import { Field, FormRow } from "./formBits";
 import type { AdminProject } from "@/lib/adminApi";
 import type { CaseResult, Faq, Step, Testimonial, TitledText } from "@/data/projects";
+import { TechChip } from "@/components/TechLogo";
+import { techList } from "@/lib/techLogos";
 
 const TYPES = ["Internal platform", "Client work"] as const;
 const STATUSES = ["Completed", "In development", "Beta testing"] as const;
@@ -119,6 +121,30 @@ function ItemCard({ label, onRemove, children }: { label: string; onRemove: () =
 }
 
 /** A heading inside the case-study section. */
+/**
+ * What the page will show for a list of technologies: each name's logo, or
+ * the plain icon for a name the site has no logo for.
+ */
+function TechPreview({ text }: { text: string }) {
+  const techs = techList(text.split("\n"));
+  if (!techs.length) return null;
+  const missing = techs.filter((t) => !t.logo).length;
+  return (
+    <div className="mt-2 space-y-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        {techs.map((t) => (
+          <TechChip key={t.name} tech={t} className="py-1 pl-1 pr-3 text-xs" />
+        ))}
+      </div>
+      {missing > 0 && (
+        <p className="text-xs text-slate-500">
+          {missing === 1 ? "One name has" : `${missing} names have`} no logo on the site and will show a plain icon.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function SubHeading({ children }: { children: React.ReactNode }) {
   return <h4 className="pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">{children}</h4>;
 }
@@ -293,6 +319,7 @@ export function ProjectForm({ project, saving, onSave, onDelete }: ProjectFormPr
       <FormRow>
         <Field label="Technologies" hint="One per line">
           <Textarea value={form.technologies} onChange={(e) => set("technologies", e.target.value)} className="min-h-[6rem]" />
+          <TechPreview text={form.technologies} />
         </Field>
         <Field label="Features" hint="One per line">
           <Textarea value={form.features} onChange={(e) => set("features", e.target.value)} className="min-h-[6rem]" />
@@ -487,12 +514,13 @@ export function ProjectForm({ project, saving, onSave, onDelete }: ProjectFormPr
             </div>
           </Field>
 
-          <Field label="Technology, grouped" hint="e.g. Mobile: React Native, Expo. Without groups, the Technologies list above is shown.">
+          <Field label="Technology, grouped" hint="e.g. a Mobile group with React Native and Expo, one per line. Without groups, the Technologies list above is shown.">
             <div className="space-y-3">
               {form.stack.map((group, i) => (
                 <ItemCard key={i} label={`Group ${i + 1}`} onRemove={() => removeItem("stack", i)}>
                   <Input value={group.group} placeholder="e.g. Mobile, Web, Backend, Integrations" aria-label={`Group ${i + 1} name`} onChange={(e) => setItem("stack", i, { group: e.target.value })} />
                   <Textarea value={group.items} placeholder="One per line" aria-label={`Group ${i + 1} items`} onChange={(e) => setItem("stack", i, { items: e.target.value })} className="min-h-[4.5rem]" />
+                  <TechPreview text={group.items} />
                 </ItemCard>
               ))}
               {form.stack.length < LIMITS.stack && (

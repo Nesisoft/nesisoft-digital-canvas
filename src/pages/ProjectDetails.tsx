@@ -28,6 +28,7 @@ import { fetchProject, resolveImage } from "@/lib/api";
 import { useProjects } from "@/hooks/useProjects";
 import { projectPath, type Module, type Project } from "@/data/projects";
 import { NdaBadge, ProjectCard } from "@/components/ProjectCard";
+import { TechList } from "@/components/TechLogo";
 import { balancedColumns, fitGrid } from "@/lib/fitGrid";
 import { cn } from "@/lib/utils";
 
@@ -479,24 +480,12 @@ function CaseStudy({ project, allProjects }: { project: Project; allProjects: Pr
                 {stack.map((group, i) => (
                   <div key={group.group || i} className={cn(card, "p-6", stackGrid.item(i))}>
                     {group.group && <h3 className="font-semibold text-white">{group.group}</h3>}
-                    <div className={cn("flex flex-wrap gap-2", group.group && "mt-4")}>
-                      {filled(group.items).map((item) => (
-                        <span key={item} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-slate-300">
-                          {item}
-                        </span>
-                      ))}
-                    </div>
+                    <TechList items={group.items} className={cn(group.group && "mt-5")} />
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="mt-8 flex flex-wrap gap-3">
-                {technologies.map((tech) => (
-                  <span key={tech} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300">
-                    {tech}
-                  </span>
-                ))}
-              </div>
+              <TechList items={technologies} className="mt-10" />
             )}
           </Section>
         )}

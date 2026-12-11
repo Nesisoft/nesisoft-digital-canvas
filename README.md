@@ -176,6 +176,17 @@ scripts/
   technology once it lists four or more projects, showing only filters with
   at least two choices that narrow the list. Use real material only: real
   figures, screenshots and the client's own words.
+- **Technology logos.** Technologies named on a case study or a service page
+  are shown with their logo, matched by name: `src/lib/techLogos.ts` lists
+  each technology with the spellings it answers to, so "NodeJS" shows as
+  Node.js, and an entry written "Node.js | Express" shows as two. A name with
+  no logo (such as Paystack or Mobile Money) keeps its text with a plain
+  icon, and /admin previews which is which under each list. The 87 logos in
+  `public/tech-logos/` are unaltered copies from Devicon (MIT) and, for
+  .NET, Mapbox, Stripe and WebRTC, Simple Icons (CC0) in the brand colour it
+  lists; both licence texts are in that folder. They are their owners'
+  trademarks, shown only to name the technology a project used. To add one,
+  put the brand's official SVG in that folder and add a line to the catalog.
 - **The homepage's Work section** shows up to 4 platforms and 3 client
   projects (in display order), linking to `/platforms` and `/projects` for
   the rest.
