@@ -12,6 +12,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { fitGrid } from "@/lib/fitGrid";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/data/projects";
+import { techList } from "@/lib/techLogos";
 
 type FilterKey = "industry" | "service" | "technology";
 type Filters = Record<FilterKey, string>;
@@ -21,7 +22,8 @@ const NO_FILTERS: Filters = { industry: "", service: "", technology: "" };
 const VALUES: Record<FilterKey, (p: Project) => string[]> = {
   industry: (p) => [p.category],
   service: (p) => p.services ?? [],
-  technology: (p) => [...(p.technologies ?? []), ...(p.stack ?? []).flatMap((g) => g.items ?? [])],
+  // Under the names the case study shows them by: "NodeJS" and "Node.js" are one choice.
+  technology: (p) => techList([...(p.technologies ?? []), ...(p.stack ?? []).flatMap((g) => g.items ?? [])]).map((t) => t.name),
 };
 const LABELS: Record<FilterKey, string> = { industry: "Industry", service: "Service", technology: "Technology" };
 

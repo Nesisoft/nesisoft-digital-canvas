@@ -9,6 +9,8 @@ import { Section, SectionHeading } from "@/components/ui/section";
 import { getService, services } from "@/data/services";
 import { industries } from "@/data/industries";
 import { IndustryChips } from "@/components/IndustryLinks";
+import { TechChip } from "@/components/TechLogo";
+import { techList } from "@/lib/techLogos";
 
 const ServiceDetails = () => {
   const { serviceId } = useParams();
@@ -186,13 +188,8 @@ const ServiceDetails = () => {
               />
             </div>
             <div className="flex flex-wrap content-start gap-3">
-              {service.technologies.map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300"
-                >
-                  {tech}
-                </span>
+              {techList(service.technologies).map((tech) => (
+                <TechChip key={tech.name} tech={tech} />
               ))}
             </div>
           </div>
