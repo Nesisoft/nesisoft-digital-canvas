@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { ImageField } from "./ImageField";
 import { Field, FormRow } from "./formBits";
 import type { AdminProject } from "@/lib/adminApi";
-import type { Faq, Step } from "@/data/projects";
+import type { CaseResult, Faq, Step, Testimonial, TitledText } from "@/data/projects";
 
 const TYPES = ["Internal platform", "Client work"] as const;
 const STATUSES = ["Completed", "In development", "Beta testing"] as const;
@@ -27,6 +27,10 @@ interface ProjectFormProps {
 
 /** An audience while editing: its points as one per line. */
 type AudienceDraft = { role: string; title: string; description: string; points: string };
+/** A module while editing: its screenshots as one URL per line. */
+type ModuleDraft = { title: string; description: string; images: string };
+/** A technology group while editing: its items as one per line. */
+type StackDraft = { group: string; items: string };
 
 type FormState = {
   name: string;
@@ -56,12 +60,48 @@ type FormState = {
   audiences: AudienceDraft[];
   steps: Step[];
   faqs: Faq[];
+  // Case study (client work)
+  client: string;
+  country: string;
+  year: string;
+  services: string;
+  about: string;
+  challenges: string;
+  goals: TitledText[];
+  process: TitledText[];
+  modules: ModuleDraft[];
+  stack: StackDraft[];
+  results: CaseResult[];
+  testimonials: Testimonial[];
 };
+
+/** The form fields that are lists of cards. */
+type ListKey =
+  | "audiences"
+  | "steps"
+  | "faqs"
+  | "goals"
+  | "process"
+  | "modules"
+  | "stack"
+  | "results"
+  | "testimonials";
 
 const lines = (arr?: string[]) => (arr ?? []).join("\n");
 const toLines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 
-const LIMITS = { audiences: 4, steps: 6, faqs: 12 };
+// Keep in step with PROJECT_ITEM_SPECS in server/src/routes/admin.js.
+const LIMITS = {
+  audiences: 4,
+  steps: 6,
+  faqs: 12,
+  goals: 6,
+  process: 6,
+  modules: 8,
+  stack: 8,
+  results: 6,
+  testimonials: 2,
+};
 
 /** A repeatable group of fields (an audience, a step, a question). */
 function ItemCard({ label, onRemove, children }: { label: string; onRemove: () => void; children: React.ReactNode }) {
@@ -76,6 +116,11 @@ function ItemCard({ label, onRemove, children }: { label: string; onRemove: () =
       {children}
     </div>
   );
+}
+
+/** A heading inside the case-study section. */
+function SubHeading({ children }: { children: React.ReactNode }) {
+  return <h4 className="pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">{children}</h4>;
 }
 
 function AddButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
@@ -94,6 +139,8 @@ export function ProjectForm({ project, saving, onSave, onDelete }: ProjectFormPr
     order: 0, published: true, nda: false,
     tagline: "", logo: "", websiteUrl: "", appStoreUrl: "", playStoreUrl: "",
     audiences: [], steps: [], faqs: [],
+    client: "", country: "", year: "", services: "", about: "", challenges: "",
+    goals: [], process: [], modules: [], stack: [], results: [], testimonials: [],
   });
 
   useEffect(() => {
@@ -125,14 +172,26 @@ export function ProjectForm({ project, saving, onSave, onDelete }: ProjectFormPr
       audiences: (project?.audiences ?? []).map((a) => ({ ...a, points: lines(a.points) })),
       steps: project?.steps ?? [],
       faqs: project?.faqs ?? [],
+      client: project?.client ?? "",
+      country: project?.country ?? "",
+      year: project?.year ?? "",
+      services: lines(project?.services),
+      about: project?.about ?? "",
+      challenges: lines(project?.challenges),
+      goals: project?.goals ?? [],
+      process: project?.process ?? [],
+      modules: (project?.modules ?? []).map((m) => ({ ...m, images: lines(m.images) })),
+      stack: (project?.stack ?? []).map((g) => ({ ...g, items: lines(g.items) })),
+      results: project?.results ?? [],
+      testimonials: project?.testimonials ?? [],
     });
   }, [project]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  /** Changes one item of a list field (audiences, steps, faqs). */
-  const setItem = <K extends "audiences" | "steps" | "faqs">(
+  /** Changes one item of a list field (audiences, steps, goals, …). */
+  const setItem = <K extends ListKey>(
     key: K,
     index: number,
     patch: Partial<FormState[K][number]>
@@ -141,7 +200,7 @@ export function ProjectForm({ project, saving, onSave, onDelete }: ProjectFormPr
       ...f,
       [key]: (f[key] as FormState[K][number][]).map((item, i) => (i === index ? { ...item, ...patch } : item)),
     }));
-  const removeItem = (key: "audiences" | "steps" | "faqs", index: number) =>
+  const removeItem = (key: ListKey, index: number) =>
     setForm((f) => ({ ...f, [key]: (f[key] as unknown[]).filter((_, i) => i !== index) }));
 
   const isPlatform = form.type === "Internal platform";
@@ -175,6 +234,18 @@ export function ProjectForm({ project, saving, onSave, onDelete }: ProjectFormPr
       audiences: form.audiences.map((a) => ({ ...a, points: toLines(a.points) })),
       steps: form.steps,
       faqs: form.faqs,
+      client: form.client,
+      country: form.country,
+      year: form.year,
+      services: toLines(form.services),
+      about: form.about,
+      challenges: toLines(form.challenges),
+      goals: form.goals,
+      process: form.process,
+      modules: form.modules.map((m) => ({ ...m, images: toLines(m.images) })),
+      stack: form.stack.map((g) => ({ ...g, items: toLines(g.items) })),
+      results: form.results,
+      testimonials: form.testimonials,
     });
 
   return (
@@ -311,34 +382,169 @@ export function ProjectForm({ project, saving, onSave, onDelete }: ProjectFormPr
           </Field>
         </section>
       ) : (
-        <>
-          <FormRow>
-            <Field label="Timeline">
-              <Input value={form.timeline} onChange={(e) => set("timeline", e.target.value)} placeholder="6 months" />
-            </Field>
-            <Field label="Team size">
-              <Input value={form.teamSize} onChange={(e) => set("teamSize", e.target.value)} placeholder="5 specialists" />
-            </Field>
-          </FormRow>
-          <Field label="Challenge">
-            <Textarea value={form.challenge} onChange={(e) => set("challenge", e.target.value)} className="min-h-[4.5rem]" />
-          </Field>
-          <Field label="Solution">
-            <Textarea value={form.solution} onChange={(e) => set("solution", e.target.value)} className="min-h-[4.5rem]" />
-          </Field>
-          <Field label="Result">
-            <Textarea value={form.result} onChange={(e) => set("result", e.target.value)} className="min-h-[3.5rem]" />
-          </Field>
+        <section className="space-y-5 border-t border-white/10 pt-6">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-violet-300">Case study</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              In the order the page reads. Anything left empty is left off the page, so fill in
+              what you have. Real figures, screenshots and the client's own words do the most.
+            </p>
+          </div>
+
           <Field
             label="Non-disclosure agreement"
-            hint="Shows an Under NDA badge on the card and case study, with a note that the client's details are left out. Keep the client's name and identifying details out of the text and images too."
+            hint="Shows an Under NDA badge and a note that the client's details are left out. The client's name below is never shown; keep identifying details out of the text and images too."
           >
             <label className="flex items-center gap-3">
               <Switch checked={form.nda} onCheckedChange={(v) => set("nda", v)} aria-label="Under NDA" />
               <span className="text-sm text-slate-300">{form.nda ? "Under NDA" : "Not under NDA"}</span>
             </label>
           </Field>
-        </>
+
+          <SubHeading>The facts at the top</SubHeading>
+          <FormRow>
+            <Field label="Client" hint={form.nda ? "Not shown: this project is under NDA" : "Their name, if they're happy to be named"}>
+              <Input value={form.client} onChange={(e) => set("client", e.target.value)} maxLength={120} />
+            </Field>
+            <Field label="Country">
+              <Input value={form.country} onChange={(e) => set("country", e.target.value)} placeholder="Ghana" maxLength={80} />
+            </Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Year" hint="When it started or launched">
+              <Input value={form.year} onChange={(e) => set("year", e.target.value)} placeholder="2025" maxLength={40} />
+            </Field>
+            <Field label="Timeline">
+              <Input value={form.timeline} onChange={(e) => set("timeline", e.target.value)} placeholder="6 months" />
+            </Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Team size">
+              <Input value={form.teamSize} onChange={(e) => set("teamSize", e.target.value)} placeholder="5 specialists" />
+            </Field>
+            <Field label="What we did" hint="One per line, e.g. UI/UX design, Mobile app, Backend. Also a filter on /projects.">
+              <Textarea value={form.services} onChange={(e) => set("services", e.target.value)} className="min-h-[5.5rem]" />
+            </Field>
+          </FormRow>
+
+          <SubHeading>About the project</SubHeading>
+          <Field label="About the client and the project" hint="Who they are and what they needed. Leave a blank line between paragraphs.">
+            <Textarea value={form.about} onChange={(e) => set("about", e.target.value)} className="min-h-[6rem]" />
+          </Field>
+
+          <SubHeading>Business challenges</SubHeading>
+          <Field label="Introduction" hint="A sentence or two on the situation before we started">
+            <Textarea value={form.challenge} onChange={(e) => set("challenge", e.target.value)} className="min-h-[4.5rem]" />
+          </Field>
+          <Field label="The challenges" hint="One per line. Figures help: '3 days to reconcile payments by hand'.">
+            <Textarea value={form.challenges} onChange={(e) => set("challenges", e.target.value)} className="min-h-[5.5rem]" />
+          </Field>
+
+          <Field label="Goals" hint="What the project had to achieve">
+            <div className="space-y-3">
+              {form.goals.map((goal, i) => (
+                <ItemCard key={i} label={`Goal ${i + 1}`} onRemove={() => removeItem("goals", i)}>
+                  <Input value={goal.title} placeholder="e.g. Automate fee collection" aria-label={`Goal ${i + 1} title`} onChange={(e) => setItem("goals", i, { title: e.target.value })} />
+                  <Textarea value={goal.description} placeholder="Why it mattered and what it involved" aria-label={`Goal ${i + 1} description`} onChange={(e) => setItem("goals", i, { description: e.target.value })} className="min-h-[4rem]" />
+                </ItemCard>
+              ))}
+              {form.goals.length < LIMITS.goals && (
+                <AddButton onClick={() => set("goals", [...form.goals, { title: "", description: "" }])}>Add goal</AddButton>
+              )}
+            </div>
+          </Field>
+
+          <Field label="How we worked" hint="The stages, in order: discovery, design, build, launch…">
+            <div className="space-y-3">
+              {form.process.map((stage, i) => (
+                <ItemCard key={i} label={`Stage ${i + 1}`} onRemove={() => removeItem("process", i)}>
+                  <Input value={stage.title} placeholder="e.g. Discovery (2 weeks)" aria-label={`Stage ${i + 1} title`} onChange={(e) => setItem("process", i, { title: e.target.value })} />
+                  <Textarea value={stage.description} placeholder="What we did and what came out of it" aria-label={`Stage ${i + 1} description`} onChange={(e) => setItem("process", i, { description: e.target.value })} className="min-h-[4rem]" />
+                </ItemCard>
+              ))}
+              {form.process.length < LIMITS.process && (
+                <AddButton onClick={() => set("process", [...form.process, { title: "", description: "" }])}>Add stage</AddButton>
+              )}
+            </div>
+          </Field>
+
+          <SubHeading>What we built</SubHeading>
+          <Field label="Introduction" hint="The solution in a sentence or two">
+            <Textarea value={form.solution} onChange={(e) => set("solution", e.target.value)} className="min-h-[4.5rem]" />
+          </Field>
+          <Field label="The parts we built" hint="Each part with what it does and its own screenshots (one image URL per line)">
+            <div className="space-y-3">
+              {form.modules.map((part, i) => (
+                <ItemCard key={i} label={`Part ${i + 1}`} onRemove={() => removeItem("modules", i)}>
+                  <Input value={part.title} placeholder="e.g. Parent mobile app" aria-label={`Part ${i + 1} title`} onChange={(e) => setItem("modules", i, { title: e.target.value })} />
+                  <Textarea value={part.description} placeholder="What it does and how" aria-label={`Part ${i + 1} description`} onChange={(e) => setItem("modules", i, { description: e.target.value })} className="min-h-[5rem]" />
+                  <Textarea value={part.images} placeholder="Screenshot URLs, one per line (up to 6)" aria-label={`Part ${i + 1} screenshots`} onChange={(e) => setItem("modules", i, { images: e.target.value })} className="min-h-[3.5rem] font-mono text-xs" />
+                </ItemCard>
+              ))}
+              {form.modules.length < LIMITS.modules && (
+                <AddButton onClick={() => set("modules", [...form.modules, { title: "", description: "", images: "" }])}>Add part</AddButton>
+              )}
+            </div>
+          </Field>
+
+          <Field label="Technology, grouped" hint="e.g. Mobile: React Native, Expo. Without groups, the Technologies list above is shown.">
+            <div className="space-y-3">
+              {form.stack.map((group, i) => (
+                <ItemCard key={i} label={`Group ${i + 1}`} onRemove={() => removeItem("stack", i)}>
+                  <Input value={group.group} placeholder="e.g. Mobile, Web, Backend, Integrations" aria-label={`Group ${i + 1} name`} onChange={(e) => setItem("stack", i, { group: e.target.value })} />
+                  <Textarea value={group.items} placeholder="One per line" aria-label={`Group ${i + 1} items`} onChange={(e) => setItem("stack", i, { items: e.target.value })} className="min-h-[4.5rem]" />
+                </ItemCard>
+              ))}
+              {form.stack.length < LIMITS.stack && (
+                <AddButton onClick={() => set("stack", [...form.stack, { group: "", items: "" }])}>Add group</AddButton>
+              )}
+            </div>
+          </Field>
+
+          <SubHeading>Results</SubHeading>
+          <Field label="Summary" hint="The outcome in one sentence">
+            <Textarea value={form.result} onChange={(e) => set("result", e.target.value)} className="min-h-[3.5rem]" />
+          </Field>
+          <Field label="The results" hint="With a figure where you have one, e.g. 40% / Less time on admin">
+            <div className="space-y-3">
+              {form.results.map((r, i) => (
+                <ItemCard key={i} label={`Result ${i + 1}`} onRemove={() => removeItem("results", i)}>
+                  <FormRow>
+                    <Input value={r.metric} placeholder="Figure, e.g. 40%" aria-label={`Result ${i + 1} figure`} onChange={(e) => setItem("results", i, { metric: e.target.value })} />
+                    <Input value={r.title} placeholder="e.g. Less time on admin" aria-label={`Result ${i + 1} title`} onChange={(e) => setItem("results", i, { title: e.target.value })} />
+                  </FormRow>
+                  <Textarea value={r.description} placeholder="How it was achieved, or how it was measured" aria-label={`Result ${i + 1} description`} onChange={(e) => setItem("results", i, { description: e.target.value })} className="min-h-[4rem]" />
+                </ItemCard>
+              ))}
+              {form.results.length < LIMITS.results && (
+                <AddButton onClick={() => set("results", [...form.results, { metric: "", title: "", description: "" }])}>Add result</AddButton>
+              )}
+            </div>
+          </Field>
+
+          <Field label="What the client said" hint="Their own words, with their permission">
+            <div className="space-y-3">
+              {form.testimonials.map((t, i) => (
+                <ItemCard key={i} label={`Quote ${i + 1}`} onRemove={() => removeItem("testimonials", i)}>
+                  <Textarea value={t.quote} placeholder="The quote" aria-label={`Quote ${i + 1}`} onChange={(e) => setItem("testimonials", i, { quote: e.target.value })} className="min-h-[4.5rem]" />
+                  <FormRow>
+                    <Input value={t.name} placeholder="Name" aria-label={`Quote ${i + 1} name`} onChange={(e) => setItem("testimonials", i, { name: e.target.value })} />
+                    <Input value={t.role} placeholder="Role, e.g. Head of Operations" aria-label={`Quote ${i + 1} role`} onChange={(e) => setItem("testimonials", i, { role: e.target.value })} />
+                  </FormRow>
+                  <FormRow>
+                    <Input value={t.company} placeholder={form.nda ? "Company (not shown under NDA)" : "Company"} aria-label={`Quote ${i + 1} company`} onChange={(e) => setItem("testimonials", i, { company: e.target.value })} />
+                    <Input value={t.link} placeholder={form.nda ? "Review link (not shown under NDA)" : "Review link, e.g. on Clutch (https://)"} aria-label={`Quote ${i + 1} link`} onChange={(e) => setItem("testimonials", i, { link: e.target.value })} />
+                  </FormRow>
+                </ItemCard>
+              ))}
+              {form.testimonials.length < LIMITS.testimonials && (
+                <AddButton onClick={() => set("testimonials", [...form.testimonials, { quote: "", name: "", role: "", company: "", link: "" }])}>
+                  Add quote
+                </AddButton>
+              )}
+            </div>
+          </Field>
+        </section>
       )}
 
       <label className="flex items-center gap-3">

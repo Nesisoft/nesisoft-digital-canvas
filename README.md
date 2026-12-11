@@ -162,6 +162,20 @@ scripts/
   Screenshots go in Gallery. Empty sections are left off the page. Client
   work keeps its case study at `/projects/<slug>`, all listed at
   `/projects`; `/projects/<platform>` redirects to the platform's page.
+- **Case studies.** With the type set to *Client work*, a **Case study**
+  section appears in `/admin`, in the order the page reads: the facts at the
+  top (client, country, year, timeline, team size, what we did), about the
+  project, business challenges, project goals, how we worked, the parts we
+  built (each with its own screenshots), technology in groups, results (a
+  figure such as "40%" with what it measures) and up to two client quotes.
+  Every part is optional and anything left empty is left off the page, so a
+  case study with a few details still reads as finished; once it has three or
+  more of these sections, a second "Building something similar?" prompt
+  appears halfway down. Screenshots and images take an `https://` link or a
+  path on this site. `/projects` gets filters by industry, service and
+  technology once it lists four or more projects, showing only filters with
+  at least two choices that narrow the list. Use real material only: real
+  figures, screenshots and the client's own words.
 - **The homepage's Work section** shows up to 4 platforms and 3 client
   projects (in display order), linking to `/platforms` and `/projects` for
   the rest.
@@ -169,7 +183,10 @@ scripts/
   (Projects → Non-disclosure agreement). It then shows an "Under NDA" badge
   on its card and a note on its case study that the client's name and
   identifying details are left out, and `/projects` explains that we keep to
-  NDAs. Keep the client's name out of the project's text and images too.
+  NDAs. The site never publishes the client's name under NDA, nor a quote's
+  company or review link (a review page usually names the client); /admin
+  still shows what was saved. Keep the client's name out of the project's
+  text and images too.
 - **Early access.** Until a platform's status is *Completed* (shown as Live),
   its page offers early access ("Join the beta" while in beta). Signups,
   with the role picked from its audiences, appear in `/admin` under
