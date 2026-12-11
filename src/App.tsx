@@ -14,6 +14,7 @@ const ServiceDetails = lazy(() => import("./pages/ServiceDetails"));
 const Company = lazy(() => import("./pages/Company"));
 const Platforms = lazy(() => import("./pages/Platforms"));
 const ClientProjects = lazy(() => import("./pages/ClientProjects"));
+const Portfolio = lazy(() => import("./pages/Portfolio"));
 const ServicesPage = lazy(() => import("./pages/Services"));
 const Industries = lazy(() => import("./pages/Industries"));
 const Industry = lazy(() => import("./pages/Industry"));
@@ -66,6 +67,7 @@ const App = ({ router: Router = BrowserRouter, queryClient = browserQueryClient 
             <Route path="/team" element={<Navigate to={{ pathname: "/company", hash: "#team" }} replace />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:postId" element={<BlogDetails />} />
+            <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/projects" element={<ClientProjects />} />
             <Route path="/projects/:projectId" element={<ProjectDetails />} />
             <Route path="/platforms" element={<Platforms />} />

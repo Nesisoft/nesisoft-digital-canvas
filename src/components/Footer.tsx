@@ -94,10 +94,10 @@ const Footer = () => {
                 </li>
                 <li>
                   <Link
-                    to="/projects"
+                    to="/portfolio"
                     className="transition-colors hover:text-white"
                   >
-                    Projects
+                    Portfolio
                   </Link>
                 </li>
                 <li>

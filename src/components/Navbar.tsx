@@ -14,7 +14,7 @@ type GroupKey = "services" | "work";
 
 const groups: Record<
   GroupKey,
-  { label: string; eyebrow: string; description: string; all: To; allLabel: string; extra: { to: string; label: string } }
+  { label: string; eyebrow: string; description: string; all: To; allLabel: string; extra: { to: string; label: string }[] }
 > = {
   services: {
     label: "Services",
@@ -22,15 +22,18 @@ const groups: Record<
     description: "Choose the product outcome you need.",
     all: "/services",
     allLabel: "All services",
-    extra: { to: "/industries", label: "By industry" },
+    extra: [{ to: "/industries", label: "By industry" }],
   },
   work: {
     label: "Work",
     eyebrow: "Selected systems",
     description: "Platforms and client products in motion.",
-    all: "/projects",
-    allLabel: "Client projects",
-    extra: { to: "/platforms", label: "Our platforms" },
+    all: "/portfolio",
+    allLabel: "All our work",
+    extra: [
+      { to: "/projects", label: "Client projects" },
+      { to: "/platforms", label: "Our platforms" },
+    ],
   },
 };
 
@@ -138,7 +141,7 @@ const Navbar = () => {
     : "Start a project";
   const isActive = {
     services: path.startsWith("/services") || path.startsWith("/industries"),
-    work: path.startsWith("/projects") || path.startsWith("/platforms"),
+    work: path === "/portfolio" || path.startsWith("/projects") || path.startsWith("/platforms"),
     writing: path.startsWith("/blog"),
     company: path === "/company",
     pricing: path === "/app-cost-calculator",
@@ -171,14 +174,17 @@ const Navbar = () => {
                 {group.allLabel}
                 <ArrowRight className="ml-1.5 h-4 w-4" />
               </Link>
-              <Link
-                onClick={() => onNavigate(group.extra.to)}
-                to={group.extra.to}
-                className="inline-flex items-center text-sm font-medium text-violet-300 transition-colors hover:text-white"
-              >
-                {group.extra.label}
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Link>
+              {group.extra.map((link) => (
+                <Link
+                  key={link.to}
+                  onClick={() => onNavigate(link.to)}
+                  to={link.to}
+                  className="inline-flex items-center text-sm font-medium text-violet-300 transition-colors hover:text-white"
+                >
+                  {link.label}
+                  <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Link>
+              ))}
             </div>
           </div>
           <ul className="grid gap-1">
@@ -250,7 +256,7 @@ const Navbar = () => {
     { label: "Services", to: "/services", description: "Web, mobile, custom systems, design" },
     { label: "AI-assisted development", to: "/services/ai-assisted-development", description: "Ship sooner and spend less, with AI" },
     { label: "Industries", to: "/industries", description: "Education, healthcare, fintech and more" },
-    { label: "Work", to: "/projects", description: "Client projects and case studies" },
+    { label: "Work", to: "/portfolio", description: "Client projects and our own platforms" },
     { label: "Platforms", to: "/platforms", description: "Agoo, Sua, Adesuapa and Jua" },
     { label: "Pricing", to: "/app-cost-calculator", description: "Estimate what your app or website costs" },
     { label: "Writing", to: "/blog", description: "Engineering notes and insights" },

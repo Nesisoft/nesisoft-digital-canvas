@@ -864,7 +864,7 @@ const CostCalculator = () => {
                 </Link>
               </Button>
               <Button asChild variant="outline" className="h-11 border-white/15 bg-transparent px-5 text-white hover:bg-white/[0.06]">
-                <Link to="/projects">See our work</Link>
+                <Link to="/portfolio">See our work</Link>
               </Button>
             </div>
           </div>

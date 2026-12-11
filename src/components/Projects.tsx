@@ -5,7 +5,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { fitGrid } from "@/lib/fitGrid";
 import { cn } from "@/lib/utils";
 
-// The homepage shows a taste; /platforms and /projects list everything.
+// The homepage shows a taste; /portfolio lists everything (and /platforms and /projects each kind).
 const MAX_PLATFORMS = 4;
 const MAX_CLIENT_PROJECTS = 3;
 
@@ -93,6 +93,15 @@ const Projects = () => {
           )}
         </div>
       )}
+
+      <div className="mt-12 flex justify-center">
+        <Link
+          to="/portfolio"
+          className="inline-flex h-11 items-center rounded-lg border border-white/15 px-5 text-sm font-medium text-white transition-colors hover:bg-white/[0.06]"
+        >
+          See the full portfolio <span aria-hidden className="ml-2">→</span>
+        </Link>
+      </div>
     </Section>
   );
 };
